@@ -62,5 +62,27 @@
       migratedUrl: !fromHash && locationLike.search ? String(locationLike.pathname || '/') + '#' + params.toString() : ''
     };
   }
-  root.FastRealityCompat = { parse: parse };
+  function formatAnnouncementDate(value) {
+    if (typeof value !== 'string' || !value.trim()) return '';
+    var match = /^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(value.trim());
+    if (!match) return '';
+    var year = Number(match[1]);
+    var month = Number(match[2]);
+    var day = Number(match[3]);
+    var calendar = new Date(Date.UTC(year, month - 1, day));
+    if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) return '';
+    var date = new Date(value);
+    if (!Number.isFinite(date.getTime())) return '';
+    var parts = new Intl.DateTimeFormat('ru-RU', {
+      day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
+    }).formatToParts(date);
+    var selected = {};
+    parts.forEach(function (part) {
+      if (part.type === 'day' || part.type === 'month' || part.type === 'year') selected[part.type] = part.value;
+    });
+    return selected.day && selected.month && selected.year
+      ? selected.day + ' ' + selected.month + ' ' + selected.year
+      : '';
+  }
+  root.FastRealityCompat = { parse: parse, formatAnnouncementDate: formatAnnouncementDate };
 })(typeof window !== 'undefined' ? window : globalThis);

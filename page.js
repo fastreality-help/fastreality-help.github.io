@@ -186,9 +186,21 @@
       heading.textContent = 'Новости FastReality';
       feed.appendChild(heading);
       items.slice(0, 3).forEach(function (item) {
+        var text = String(item.text || '');
+        if (!text.trim()) return;
+        var entry = document.createElement('article');
+        entry.className = 'announcement-item';
+        var dateText = window.FastRealityCompat.formatAnnouncementDate(item.time);
+        if (dateText) {
+          var date = document.createElement('time');
+          date.className = 'announcement-date';
+          date.textContent = dateText;
+          entry.appendChild(date);
+        }
         var p = document.createElement('p');
-        p.textContent = String(item.text || '');
-        if (p.textContent) feed.appendChild(p);
+        p.textContent = text;
+        entry.appendChild(p);
+        feed.appendChild(entry);
       });
       var hero = document.querySelector('.hero');
       if (feed.children.length > 1 && hero) hero.after(feed);
