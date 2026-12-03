@@ -13,6 +13,7 @@
       { id: 'incy', name: 'INCY', recommended: true, note: 'Есть в российском App Store; импорт подписки указан разработчиком.', help: 'В INCY добавьте подписку по URL и вставьте скопированную ссылку.', links: [['Российский App Store', 'https://apps.apple.com/ru/app/incy/id6756943388']] },
       { id: 'karing', name: 'Karing', note: 'Альтернатива из российского App Store.', help: 'В Karing выберите добавление подписки и вставьте ссылку из буфера обмена.', links: [['Российский App Store', 'https://apps.apple.com/ru/app/karing/id6472431552']] },
       { id: 'happ', name: 'Happ', note: 'Ссылка ведёт в витрину США; наличие в российской не подтверждено.', help: 'В Happ выберите добавление подписки и вставьте скопированную ссылку.', links: [['App Store (США)', 'https://apps.apple.com/us/app/happ-proxy-utility/id6504287215']] },
+      { id: 'shadowrocket', name: 'Shadowrocket', note: 'Платное приложение; страница доступна в российском App Store.', help: 'Скопируйте подписку и добавьте её в приложении. Если формат не принимается, используйте отдельные ключи ниже.', links: [['Российский App Store', 'https://apps.apple.com/ru/app/shadowrocket/id932747118']] },
       { id: 'streisand', name: 'Streisand', note: 'Импортируйте отдельные ключи; доступность в российском App Store не подтверждена.', help: 'Откройте «Отдельные ключи» ниже. Скопируйте нужный сервер, в Streisand нажмите + → Из буфера обмена → Connect. Подписку FastReality Streisand не импортирует.', links: [['App Store', 'https://apps.apple.com/de/app/streisand/id6450534064']] }
     ],
     windows: [
@@ -22,6 +23,7 @@
     ],
     macos: [
       { id: 'happ', name: 'Happ', recommended: true, note: 'Официальная сборка для macOS на GitHub Releases.', help: 'В Happ добавьте подписку из буфера обмена либо по URL.', links: [['GitHub Releases', 'https://github.com/Happ-proxy/happ-desktop/releases/latest']] },
+      { id: 'karing', name: 'Karing', note: 'Доступен в App Store для Mac.', help: 'Добавьте подписку в Karing по URL или из буфера обмена.', links: [['App Store', 'https://apps.apple.com/ru/app/karing/id6472431552']] },
       { id: 'hiddify', name: 'Hiddify', note: 'Официальная сборка для macOS.', help: 'В Hiddify добавьте профиль и вставьте ссылку FastReality.', links: [['GitHub Releases', 'https://github.com/hiddify/hiddify-app/releases']] },
       { id: 'incy', name: 'INCY', note: 'Для Mac с Apple Silicon; есть сборка разработчика.', help: 'Добавьте подписку по URL в INCY.', links: [['GitHub Releases', 'https://github.com/INCY-DEV/incy-platforms/releases']] }
     ],
