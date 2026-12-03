@@ -1,390 +1,99 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-CltcyJ9p5Eoq+w7fBcxX7oXHhzrFNnCHEid925pE2/k=' 'unsafe-hashes' 'sha256-9gOBGqEQINNDuds+tkXbNzih6klbz+KeCyxEj4KRLeM='; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="referrer" content="no-referrer">
-  <title>FastReality VPN</title>
-  <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #0f0f0f;
-      color: #e0e0e0;
-      min-height: 100vh;
-      padding: 16px;
-    }
-
-    .container { max-width: 480px; margin: 0 auto; }
-
-    h1 { font-size: 1.4em; text-align: center; margin: 20px 0 8px; color: #fff; }
-
-    .subtitle { text-align: center; color: #888; font-size: 0.85em; margin-bottom: 16px; }
-
-    .card { background: #1a1a1a; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
-    .card h2 { font-size: 1em; margin-bottom: 12px; color: #ccc; }
-
-    .btn {
-      display: block; width: 100%; padding: 14px;
-      border: none; border-radius: 8px; font-size: 1em;
-      cursor: pointer; margin-bottom: 8px; transition: all 0.2s;
-      text-align: left; position: relative;
-    }
-    .btn-key { background: #2a2a2a; color: #fff; }
-    .btn-key:active { background: #333; }
-    .btn-key .hint { float: right; color: #555; font-size: 0.8em; line-height: 1.6em; }
-    .btn-sub { background: #1e3a5f; color: #7cb3f0; text-align: center; }
-    .btn-sub:active { background: #254a75; }
-    .btn.copied-state { background: #1b5e20 !important; color: #fff !important; }
-    .btn.copied-state .hint { color: #a5d6a7 !important; }
-
-    .section { margin-top: 20px; }
-    .section h3 { font-size: 0.95em; color: #aaa; margin-bottom: 8px; }
-
-    .help-item {
-      padding: 10px 0; border-bottom: 1px solid #222;
-      font-size: 0.9em; color: #bbb;
-    }
-    .help-item:last-child { border-bottom: none; }
-    .help-item b { color: #e0e0e0; }
-    .help-num {
-      display: inline-block; width: 24px; height: 24px;
-      background: #2a2a2a; border-radius: 50%;
-      text-align: center; line-height: 24px;
-      font-size: 0.8em; color: #888; margin-right: 8px;
-    }
-
-    .apps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-    .app-link {
-      display: block; padding: 10px; background: #2a2a2a;
-      border-radius: 8px; color: #7cb3f0;
-      text-decoration: none; font-size: 0.85em; text-align: center;
-    }
-    .app-link:active { background: #333; }
-
-    .empty { text-align: center; padding: 40px 16px; color: #666; }
-
-    .btn-danger { background: #3a1a1a; color: #f87171; text-align: center; margin-top: 4px; }
-    .btn-danger:active { background: #4a2020; }
-
-    .btn-support { background: #1a2a1a; color: #6dbf6d; text-align: center; margin-top: 4px; text-decoration: none; }
-    .btn-support:active { background: #223322; }
-
-    /* === Лента объявлений === */
-    .feed {
-      border-radius: 10px;
-      margin-top: 8px;
-      margin-bottom: 16px;
-      background: #1a1200;
-      border-left: 3px solid #f59e0b;
-      overflow: hidden;
-    }
-    .feed-label {
-      padding: 9px 14px 0;
-      font-size: 0.72em;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: #f59e0b;
-      opacity: 0.7;
-    }
-    .feed-scroll {
-      max-height: 210px;
-      overflow-y: auto;
-      padding: 6px 0 4px;
-    }
-    .feed-item {
-      padding: 7px 14px;
-      border-bottom: 1px solid #2a1f00;
-    }
-    .feed-item:last-child { border-bottom: none; }
-    .feed-item-time {
-      font-size: 0.7em;
-      color: #f59e0b;
-      opacity: 0.6;
-      margin-bottom: 2px;
-    }
-    .feed-item-text {
-      font-size: 0.88em;
-      color: #fbbf24;
-      line-height: 1.45;
-    }
-
-    /* === Кнопка обновить === */
-    .refresh-notice {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: #0d1c2e;
-      border-radius: 10px;
-      padding: 11px 14px;
-      margin-bottom: 16px;
-      border: 1px solid #1e3a5f;
-    }
-    .refresh-notice-text {
-      flex: 1;
-      font-size: 0.82em;
-      color: #7cb3f0;
-      line-height: 1.45;
-    }
-    .btn-refresh {
-      flex-shrink: 0;
-      background: #1e3a5f;
-      color: #7cb3f0;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 13px;
-      font-size: 0.82em;
-      cursor: pointer;
-      transition: background 0.2s;
-      white-space: nowrap;
-    }
-    .btn-refresh:active { background: #254a75; }
-  </style>
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="theme-color" content="#10131c">
+  <title>Подключение — FastReality</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./qrcodegen.js"></script>
+  <script defer src="./compat.js"></script>
+  <script defer src="./page.js"></script>
 </head>
 <body>
-  <div class="container">
+  <main class="shell">
+    <header class="top">
+      <a class="brand" href="/" aria-label="FastReality — главная"><span class="brand-mark">F</span> FastReality</a>
+      <span class="secure-label">Личный кабинет подключения</span>
+    </header>
 
-    <div class="feed" id="feed" hidden>
-      <div class="feed-label">📢 Объявления</div>
-      <div class="feed-scroll" id="feed-scroll"></div>
-    </div>
-
-    <h1>FastReality VPN</h1>
-    <p class="subtitle"></p>
-
-    <div class="refresh-notice">
-      <div class="refresh-notice-text">
-        Прежде чем копировать ключ —<br>обновите страницу.
+    <section class="hero" aria-labelledby="page-title">
+      <p class="eyebrow">НАСТРОЙКА VPN</p>
+      <h1 id="page-title">Подключите VPN</h1>
+      <p class="lead">Выберите устройство, установите приложение и добавьте подписку.</p>
+      <div class="account-note" id="account-note">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Статус и срок подписки можно посмотреть в боте FastReality.</span>
+        <a href="https://t.me/FastRealityBot" target="_blank" rel="noopener noreferrer">Открыть бота</a>
       </div>
-      <button class="btn-refresh" onclick="location.reload()">🔄 Обновить</button>
-    </div>
+    </section>
 
-    <div id="keys"></div>
+    <section class="card" aria-labelledby="platform-title">
+      <div class="section-heading">
+        <span class="step">01</span>
+        <div><h2 id="platform-title">Ваше устройство</h2><p>Определили автоматически — при необходимости выберите вручную.</p></div>
+      </div>
+      <label class="field-label" for="platform">Платформа</label>
+      <select id="platform" class="select">
+        <option value="ios">iPhone / iPad</option>
+        <option value="android">Android</option>
+        <option value="windows">Windows</option>
+        <option value="macos">macOS</option>
+        <option value="tv">Android TV</option>
+      </select>
+      <div id="apps" class="app-list" aria-live="polite"></div>
+    </section>
 
-    <div class="card section">
-      <h3>VPN не работает?</h3>
-      <div class="help-item">
-        <span class="help-num">1</span>
-        Убедитесь что <b>Fingerprint = qq</b> в настройках
+    <section class="card" aria-labelledby="steps-title">
+      <div class="section-heading">
+        <span class="step">02</span>
+        <div><h2 id="steps-title">Добавьте подписку</h2><p>Три шага — и можно подключаться.</p></div>
       </div>
-      <div class="help-item">
-        <span class="help-num">2</span>
-        Попробуйте <b>другой сервер</b> (SK/FI/NL)
+      <ol class="steps">
+        <li><span>Установить приложение</span><small>Выберите его выше и откройте ссылку магазина или разработчика.</small></li>
+        <li><span>Добавить подписку</span><small id="import-help">Скопируйте ссылку и добавьте её в выбранное приложение.</small></li>
+        <li><span>Включить VPN</span><small>Разрешите создание VPN-подключения, если устройство спросит.</small></li>
+      </ol>
+      <div id="subscription-actions" class="subscription-actions" hidden>
+        <button id="copy-sub" class="button primary" type="button">Скопировать подписку</button>
+        <button id="show-qr" class="button secondary" type="button">QR-код</button>
+        <p class="privacy-note">Ссылка обрабатывается в браузере. Страница не отправляет её в аналитику или QR-сервисы.</p>
       </div>
-      <div class="help-item">
-        <span class="help-num">3</span>
-        Запросите новую ссылку у бота: <b>/start</b>
-      </div>
-    </div>
+      <p id="no-subscription" class="notice" hidden>Ссылка подписки в этой странице недоступна. Откройте веб-кабинет из бота FastReality.</p>
+    </section>
 
-    <div id="revoke-card"></div>
+    <details class="card separate-keys" id="separate-keys" hidden>
+      <summary><span><span class="step">03</span> Отдельные ключи</span><span class="chevron" aria-hidden="true">⌄</span></summary>
+      <p class="muted">Эти ключи подключаются по отдельности. Для обычного подключения используйте подписку выше.</p>
+      <div id="keys" class="key-list"></div>
+    </details>
 
-    <div class="card" style="margin-top:8px">
-      <a id="support-btn" class="btn btn-support" href="mailto:fastrealitysupport@gmail.com?subject=Помощь">✉️ Написать в поддержку</a>
-    </div>
+    <section class="card help-card">
+      <h2>Если не подключается</h2>
+      <p>Проверьте, что подписка добавлена целиком и VPN включён в приложении. Если проблема осталась, напишите в поддержку.</p>
+      <div class="help-actions">
+        <a class="button secondary" href="https://t.me/FastRealityBot" target="_blank" rel="noopener noreferrer">Открыть FastReality в Telegram</a>
+        <a class="button secondary" href="mailto:fastrealitysupport@gmail.com?subject=Помощь%20с%20подключением">Написать в поддержку</a>
+      </div>
+    </section>
 
-    <div class="card section">
-      <h3>Приложения и подключение</h3>
-      <p>⚠️ Скачивайте из App Store, Google Play или официального GitHub Releases по ссылкам ниже. APK допустим только из официального GitHub Releases разработчика. Не ставьте APK из чатов и приложения-двойники — они могут украсть ключ.</p>
-      <h4>🤖 Android</h4>
-      <div class="apps">
-        <a class="app-link" href="https://play.google.com/store/apps/details?id=com.happproxy">Happ — основной</a>
-        <a class="app-link" href="https://play.google.com/store/apps/details?id=com.v2raytun.android">v2RayTun</a>
-        <a class="app-link" href="https://play.google.com/store/apps/details?id=app.hiddify.com">Hiddify</a>
-        <a class="app-link" href="https://github.com/2dust/v2rayNG/releases">v2rayNG — официальный APK</a>
-        <a class="app-link" href="https://play.google.com/store/apps/details?id=io.nekohasekai.sfa">sing-box</a>
-      </div>
-      <h4>🍎 iPhone — с зарубежным Apple ID</h4>
-      <p>Доступность зависит от региона.</p>
-      <div class="apps">
-        <a class="app-link" href="https://apps.apple.com/app/happ-proxy-utility/id6504287215">Happ — основной</a>
-      </div>
-      <p>v2RayTun: доступность в российском App Store ограничена; рабочая официальная ссылка пока не подтверждена.</p>
-      <div class="apps"><a class="app-link" href="https://apps.apple.com/app/streisand/id6450534064">Streisand</a></div>
-      <p>Streisand — только прямые ключи, ссылка-подписка не поддерживается.</p>
-      <p><b>Как скачать с зарубежного Apple ID:</b><br>
-        1. Настройки → ваше имя → Медиаматериалы и покупки → Выйти (НЕ из iCloud).<br>
-        2. Откройте App Store → создайте новый Apple ID: страна Казахстан или США, способ оплаты «Нет».<br>
-        3. Установите приложение, затем вернитесь на свой Apple ID.<br>
-        Обновления приложения приходят только под зарубежным Apple ID.</p>
-      <h4>🍎 iPhone — российский App Store</h4>
-      <div class="apps"><a class="app-link" href="https://apps.apple.com/ru/app/sing-box-mt/id6785326793">sing-box MT</a></div>
-      <div class="apps"><a class="app-link" href="https://apps.apple.com/ru/app/incy/id6756943388">INCY</a></div>
-      <p>INCY: доступность в российском App Store не подтверждена. Если не подключается — используйте Happ с зарубежного Apple ID.</p>
-      <h4>💻 Windows</h4>
-      <div class="apps">
-        <a class="app-link" href="https://github.com/hiddify/hiddify-app/releases">Hiddify Desktop</a>
-        <a class="app-link" href="https://github.com/2dust/v2rayN/releases">v2rayN Windows</a>
-      </div>
-      <p><b>Импорт подписки:</b> скопируйте ссылку-подписку в кабинете или кнопкой «🔗 Все серверы» в боте. Happ, v2RayTun, Hiddify и v2rayNG: добавьте подписку по URL или из буфера обмена (названия пунктов зависят от версии). INCY: добавьте подписку по ссылке.</p>
-      <p>sing-box: Profiles → New Profile → Remote → вставьте URL подписки; требуется конфигурация JSON sing-box, а не список vless://. Совместимость текущей подписки с INCY и sing-box на устройстве не проверена.</p>
-      <p>Для Streisand скопируйте прямой ключ сервера → + → Из буфера обмена → Connect. Windows: Добавить → Из буфера обмена → Connect.</p>
-    </div>
+    <footer><span>FastReality</span><span>Ссылки доступа не отправляются внешней аналитике.</span></footer>
+  </main>
 
+  <div class="modal" id="qr-modal" hidden>
+    <div class="modal-backdrop" data-close-qr></div>
+    <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+      <button class="modal-close" type="button" data-close-qr aria-label="Закрыть">×</button>
+      <p class="eyebrow">FASTREALITY</p>
+      <h2 id="qr-title">QR-код подписки</h2>
+      <p class="muted">Отсканируйте его VPN-приложением. QR создаётся на этом устройстве.</p>
+      <canvas id="qr-canvas" width="240" height="240" aria-label="QR-код подписки"></canvas>
+      <p id="qr-error" class="error" hidden>Ссылка слишком длинная для QR. Используйте кнопку копирования.</p>
+    </section>
   </div>
-
-  <script>
-    (function () {
-      // Загружаем ленту объявлений
-      fetch('announcements.json?t=' + Date.now())
-        .then(function(r) { return r.ok ? r.json() : []; })
-        .then(function(items) {
-          if (!items || !items.length) return;
-          var scroll = document.getElementById('feed-scroll');
-          var html = '';
-          for (var i = 0; i < items.length; i++) {
-            var item = items[i];
-            var d = new Date(item.time);
-            var ts = isNaN(d) ? '' : d.toLocaleString('ru-RU', {
-              day: '2-digit', month: '2-digit', year: 'numeric',
-              hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Moscow'
-            });
-            html += '<div class="feed-item">'
-              + (ts ? '<div class="feed-item-time">' + ts + ' МСК</div>' : '')
-              + '<div class="feed-item-text">' + item.text.replace(/</g,'&lt;') + '</div>'
-              + '</div>';
-          }
-          scroll.innerHTML = html;
-          document.getElementById('feed').hidden = false;
-        })
-        .catch(function() {});
-
-      // Параметры: фрагмент (#...); самый первый формат ссылок — query (?sk=...)
-      var params = new URLSearchParams(location.hash.slice(1));
-      if (!location.hash.slice(1)) params = new URLSearchParams(location.search);
-      var keysDiv = document.getElementById('keys');
-      var uuid   = params.get('uuid');
-      var subB64 = params.get('sub');
-      var uid    = params.get('uid');
-
-      if (uid) document.querySelector('.subtitle').textContent = uid;
-
-      var supportBtn = document.getElementById('support-btn');
-      if (supportBtn) {
-        var subject = uid ? 'Помощь - tg_id: ' + uid : 'Помощь';
-        supportBtn.href = 'mailto:fastrealitysupport@gmail.com?subject=' + encodeURIComponent(subject);
-      }
-
-      // Каждое направление хранит собственные параметры профиля.
-      var reality = {
-        sk: { sni: 'www.raiffeisen.at', fp: 'qq', pbk: 'V8rq74ZgIaIZrRAjXAq1d6tqin7sma5FhWtUCunZZkI', sid: '05e202202fdf954a', flow: 'xtls-rprx-vision' },
-        fi: { sni: 'www.raiffeisen.at', fp: 'qq', pbk: 'V8rq74ZgIaIZrRAjXAq1d6tqin7sma5FhWtUCunZZkI', sid: '05e202202fdf954a', flow: 'xtls-rprx-vision' }
-      };
-
-      var configurations = {
-        direct: {
-          sk: { ip: '89.46.42.92', port: 443 },
-          fi: { ip: '195.133.26.43', port: 443 }
-        },
-        ru1: {
-          sk: { ip: '109.248.59.180', port: 8443 },
-          fi: { ip: '109.248.59.180', port: 443 }
-        }
-      };
-      var configId = params.get('c');
-      var activeConfig = configId ? configurations[configId] : configurations.direct;
-
-      var servers = [
-        { code: 'sk', flag: '\u{1F1F8}\u{1F1F0}', name: '\u0421\u043b\u043e\u0432\u0430\u043a\u0438\u044f' },
-        { code: 'fi', flag: '\u{1F1EB}\u{1F1EE}', name: '\u0424\u0438\u043d\u043b\u044f\u043d\u0434\u0438\u044f' },
-      ];
-
-      function fromB64(v) {
-        var t = v.replace(/-/g, '+').replace(/_/g, '/');
-        while (t.length % 4) t += '=';
-        var binary = atob(t);
-        var bytes = new Uint8Array(binary.length);
-        for (var i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
-        if (typeof TextDecoder !== 'undefined') return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-        return decodeURIComponent(escape(binary));
-      }
-
-      function makeVlessLink(server, endpoint) {
-        var p = reality[server.code];
-        var query = 'encryption=none&flow=' + encodeURIComponent(p.flow)
-          + '&type=tcp&security=reality&sni=' + encodeURIComponent(p.sni)
-          + '&fp=' + encodeURIComponent(p.fp) + '&pbk=' + encodeURIComponent(p.pbk)
-          + '&sid=' + encodeURIComponent(p.sid);
-        var remark = server.flag + ' ' + server.code.toUpperCase() + (uid ? ' - ' + uid : '');
-        return 'vless://' + encodeURIComponent(uuid) + '@' + endpoint.ip + ':' + endpoint.port
-          + '?' + query + '#' + encodeURIComponent(remark);
-      }
-
-      // Поддерживаем короткий старый формат, прежние готовые ссылки и новый вариант c=ru1.
-      var links = {};
-      var found = 0;
-      for (var i = 0; i < servers.length; i++) {
-        var sv = servers[i];
-        var l = null;
-        var enc = params.get('l_' + sv.code);
-        if (enc) { try { l = fromB64(enc); } catch (e) { l = null; } }
-        if (!l || !/^vless:\/\//.test(l)) {
-          var plain = params.get(sv.code);
-          l = (plain && /^vless:\/\//.test(plain)) ? plain : null;
-        }
-        if (!l && uuid && activeConfig && activeConfig[sv.code]) {
-          l = makeVlessLink(sv, activeConfig[sv.code]);
-        }
-        if (l) { links[sv.code] = l; found++; }
-      }
-      var nlPlain = params.get('nl');
-      if (nlPlain && /^vless:\/\//.test(nlPlain)) { links.nl = nlPlain; found++; }
-
-      if (!found) {
-        keysDiv.innerHTML = '<div class="empty">\u041e\u0442\u043a\u0440\u043e\u0439\u0442\u0435 \u044d\u0442\u0443 \u0441\u0442\u0440\u0430\u043d\u0438\u0446\u0443 \u0447\u0435\u0440\u0435\u0437 \u0441\u0441\u044b\u043b\u043a\u0443 \u0438\u0437 \u0431\u043e\u0442\u0430.<br><br>\u041d\u0430\u043f\u0438\u0448\u0438\u0442\u0435 <b>/start</b> \u0431\u043e\u0442\u0443 <a href="https://t.me/FastRealityBot" style="color:#7cb3f0">@FastRealityBot</a></div>';
-        return;
-      }
-
-      var html = '<div class="card"><h2>Нажмите чтобы скопировать ключ</h2>';
-      for (var j = 0; j < servers.length; j++) {
-        var s = servers[j];
-        if (!links[s.code]) continue;
-        html += '<button class="btn btn-key" data-key="' + s.code + '">'
-          + s.flag + ' ' + s.name
-          + '<span class="hint">копировать</span></button>';
-      }
-      if (links.nl) {
-        html += '<button class="btn btn-key" data-key="nl">\u{1F1F3}\u{1F1F1} \u041d\u0438\u0434\u0435\u0440\u043b\u0430\u043d\u0434\u044b'
-          + '<span class="hint">\u043a\u043e\u043f\u0438\u0440\u043e\u0432\u0430\u0442\u044c</span></button>';
-      }
-      html += '</div>';
-
-      if (subB64) {
-        try {
-          var b = subB64.replace(/-/g, '+').replace(/_/g, '/');
-          while (b.length % 4) b += '=';
-          links.sub = fromB64(subB64);
-        } catch (e) { links.sub = subB64; }
-        html += '<div class="card"><h2>Подписка (все серверы)</h2>'
-          + '<button class="btn btn-sub" data-key="sub">🔗 Скопировать ссылку-подписку</button></div>';
-      }
-
-      keysDiv.innerHTML = html;
-
-      var revokeCard = document.getElementById('revoke-card');
-      if (revokeCard) {
-        revokeCard.innerHTML = '<div class="card"><a class="btn btn-danger" href="https://t.me/FastRealityBot">🔄 Обновить данные</a></div>';
-      }
-
-      keysDiv.addEventListener('click', function (e) {
-        var btn = e.target.closest('[data-key]');
-        if (!btn) return;
-        var text = links[btn.getAttribute('data-key')];
-        if (!text) return;
-        navigator.clipboard.writeText(text).then(function () {
-          btn.classList.add('copied-state');
-          var hint = btn.querySelector('.hint');
-          if (hint) hint.textContent = '✅ скопировано';
-          setTimeout(function () {
-            btn.classList.remove('copied-state');
-            if (hint) hint.textContent = 'копировать';
-          }, 1500);
-        });
-      });
-    })();
-  </script>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
