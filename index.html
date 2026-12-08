@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://sub.fastreality.net; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="theme-color" content="#10131c">
   <title>Подключение — FastReality</title>
   <link rel="stylesheet" href="./style.css">
@@ -26,8 +26,13 @@
       <p class="lead">Выберите устройство, установите приложение и добавьте подписку.</p>
       <div class="account-note" id="account-note">
         <span class="status-dot" aria-hidden="true"></span>
-        <span>Статус и срок подписки можно посмотреть в боте FastReality.</span>
-        <a href="https://t.me/FastRealityBot" target="_blank" rel="noopener noreferrer">Открыть бота</a>
+        <span id="account-status">Статус подписки появится после подтверждения личности.</span>
+        <a id="account-bot-link" href="https://t.me/FastRealityBot" target="_blank" rel="noopener noreferrer">Открыть бота</a>
+      </div>
+      <div id="cabinet-auth" class="cabinet-auth" hidden>
+        <button id="cabinet-login" class="button secondary" type="button">Подтвердить через Telegram</button>
+        <a id="cabinet-telegram-link" class="button secondary" href="https://t.me/FastRealityBot" target="_blank" rel="noopener noreferrer" hidden>Открыть Telegram</a>
+        <p id="cabinet-auth-note" class="privacy-note" aria-live="polite"></p>
       </div>
     </section>
 

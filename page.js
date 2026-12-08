@@ -213,22 +213,137 @@
   renderAnnouncements();
 
   var parsed = window.FastRealityCompat.parse(location);
-  if (parsed.shouldMigrateQuery) history.replaceState(null, '', parsed.migratedUrl);
-  renderKeys(parsed.links);
-  if (parsed.subscription) {
+  var accountStatus = document.getElementById('account-status');
+  var accountBotLink = document.getElementById('account-bot-link');
+  var cabinetAuth = document.getElementById('cabinet-auth');
+  var cabinetLogin = document.getElementById('cabinet-login');
+  var cabinetTelegramLink = document.getElementById('cabinet-telegram-link');
+  var cabinetAuthNote = document.getElementById('cabinet-auth-note');
+  var check = { platform: platformSelect.value, hasSubscription: false, legacyKeyCount: Object.keys(parsed.links).length };
+
+  function enableSubscription(subscription, requireFastRealityHost) {
+    if (typeof subscription !== 'string' || (requireFastRealityHost && !/^https:\/\/sub\.fastreality\.net\/sub\//i.test(subscription))) return false;
     document.getElementById('subscription-actions').hidden = false;
-    document.getElementById('copy-sub').addEventListener('click', function () { copyText(parsed.subscription, 'Ссылка подписки скопирована'); });
-    document.getElementById('show-qr').addEventListener('click', function () {
+    document.getElementById('no-subscription').hidden = true;
+    document.getElementById('copy-sub').onclick = function () { copyText(subscription, 'Ссылка подписки скопирована'); };
+    document.getElementById('show-qr').onclick = function () {
       var error = document.getElementById('qr-error');
       error.hidden = true;
       try {
-        drawQr(parsed.subscription);
+        drawQr(subscription);
         document.getElementById('qr-modal').hidden = false;
         document.getElementById('qr-modal').querySelector('.modal-close').focus();
       } catch (_e) { error.hidden = false; }
+    };
+    check.hasSubscription = true;
+    return true;
+  }
+
+  function renderCabinetProfile(profile) {
+    var status = String(profile.status || 'unavailable').toLowerCase();
+    var expiration = profile.expiresAt ? new Date(profile.expiresAt) : null;
+    var now = Date.now();
+    if (status === 'active' && expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() > now) {
+      var dateText = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }).format(expiration);
+      var remaining = Math.max(1, Math.ceil((expiration.getTime() - now) / 86400000));
+      accountStatus.textContent = 'Активна до ' + dateText + ' · осталось ' + remaining + ' дн.';
+      accountBotLink.hidden = true;
+    } else if (status === 'expired' || (expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() <= now)) {
+      accountStatus.textContent = 'Подписка истекла';
+      accountBotLink.href = 'https://t.me/FastRealityBot?start=tariffs';
+      accountBotLink.textContent = 'Продлить';
+      accountBotLink.hidden = false;
+    } else {
+      accountStatus.textContent = status === 'unavailable' ? 'Не удалось проверить подписку' : 'Статус подписки: ' + status;
+      accountBotLink.href = 'https://t.me/FastRealityBot';
+      accountBotLink.textContent = 'Открыть бота';
+      accountBotLink.hidden = false;
+    }
+    cabinetAuth.hidden = true;
+    var hasLink = enableSubscription(profile.subscriptionUrl, true);
+    if (!hasLink) {
+      var note = document.getElementById('no-subscription');
+      note.textContent = 'Ссылка подписки сейчас недоступна. Откройте бота FastReality.';
+      note.hidden = false;
+    }
+  }
+
+  function cabinetRequest(path, body) {
+    var options = { method: body ? 'POST' : 'GET', credentials: 'include', cache: 'no-store', headers: { 'Accept': 'application/json' } };
+    if (body) {
+      options.headers['Content-Type'] = 'application/json';
+      options.body = JSON.stringify(body);
+    }
+    return fetch('https://sub.fastreality.net/api/cabinet/' + path, options).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (payload) {
+        return { ok: response.ok, status: response.status, payload: payload };
+      });
+    });
+  }
+
+  function showAuth() {
+    accountStatus.textContent = 'Подписка появится после подтверждения личности через Telegram.';
+    accountBotLink.hidden = true;
+    cabinetAuth.hidden = false;
+    cabinetAuthNote.textContent = 'Бот проверит, что кабинет принадлежит вашему аккаунту, и пришлёт одноразовую кнопку возврата.';
+    cabinetLogin.hidden = false;
+  }
+
+  function showUnavailable() {
+    accountStatus.textContent = 'Не удалось проверить подписку';
+    accountBotLink.href = 'https://t.me/FastRealityBot';
+    accountBotLink.textContent = 'Открыть бота';
+    accountBotLink.hidden = false;
+    cabinetAuth.hidden = true;
+    document.getElementById('no-subscription').textContent = 'Не удалось проверить подписку. Попробуйте позже или откройте бота FastReality.';
+    document.getElementById('no-subscription').hidden = false;
+  }
+
+  function loadCabinet() {
+    cabinetRequest('profile').then(function (result) {
+      if (result.status === 401) { showAuth(); return; }
+      if (!result.ok || !result.payload || typeof result.payload.status !== 'string') { showUnavailable(); return; }
+      renderCabinetProfile(result.payload);
+    }).catch(showUnavailable);
+  }
+
+  if (parsed.cabinetId) {
+    renderKeys({});
+    document.getElementById('subscription-actions').hidden = true;
+    document.getElementById('no-subscription').hidden = true;
+    showAuth();
+    if (parsed.cabinetTicket) {
+      var oneTimeTicket = parsed.cabinetTicket;
+      history.replaceState(null, '', String(location.pathname || '/') + '#cab=' + encodeURIComponent(parsed.cabinetId));
+      cabinetRequest('exchange', { ticket: oneTimeTicket }).then(function (result) {
+        oneTimeTicket = '';
+        if (!result.ok) { showAuth(); return; }
+        loadCabinet();
+      }).catch(function () { oneTimeTicket = ''; showAuth(); });
+    } else {
+      loadCabinet();
+    }
+    cabinetLogin.addEventListener('click', function () {
+      cabinetLogin.disabled = true;
+      cabinetAuthNote.textContent = 'Готовим подтверждение…';
+      cabinetRequest('challenge', { cabinetId: parsed.cabinetId }).then(function (result) {
+        if (!result.ok || !result.payload || typeof result.payload.telegramUrl !== 'string' || !/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\?start=cab_[0-9a-f]{32}$/.test(result.payload.telegramUrl)) {
+          cabinetAuthNote.textContent = 'Не удалось начать подтверждение. Попробуйте позже.';
+          return;
+        }
+        cabinetTelegramLink.href = result.payload.telegramUrl;
+        cabinetTelegramLink.hidden = false;
+        cabinetAuthNote.textContent = 'Откройте Telegram, подтвердите вход в боте и нажмите присланную кнопку возврата.';
+      }).catch(function () { cabinetAuthNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.'; })
+        .finally(function () { cabinetLogin.disabled = false; });
     });
   } else {
-    document.getElementById('no-subscription').hidden = false;
+    renderKeys(parsed.links);
+    if (parsed.subscription) {
+      enableSubscription(parsed.subscription, false);
+    } else {
+      document.getElementById('no-subscription').hidden = false;
+    }
   }
   document.querySelectorAll('[data-close-qr]').forEach(function (element) {
     element.addEventListener('click', function () { document.getElementById('qr-modal').hidden = true; });
@@ -238,5 +353,5 @@
   });
 
   // Only non-sensitive flags are exposed for local automated acceptance checks.
-  window.FastRealityPageCheck = { platform: platformSelect.value, hasSubscription: !!parsed.subscription, legacyKeyCount: Object.keys(parsed.links).length };
+  window.FastRealityPageCheck = check;
 })();

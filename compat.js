@@ -39,6 +39,8 @@
       }
     }
     var configId = params.get('c');
+    var cabinetId = params.get('cab') || '';
+    var cabinetTicket = params.get('ticket') || '';
     if (uuid && /^[0-9a-f-]{36}$/i.test(uuid)) {
       var endpoints = configId === 'ru1'
         ? { sk: ['109.248.59.180', 8443], fi: ['109.248.59.180', 443] }
@@ -59,7 +61,9 @@
       hasUuid: !!uuid,
       uid: params.get('uid') || '',
       shouldMigrateQuery: !fromHash && !!locationLike.search,
-      migratedUrl: !fromHash && locationLike.search ? String(locationLike.pathname || '/') + '#' + params.toString() : ''
+      migratedUrl: !fromHash && locationLike.search ? String(locationLike.pathname || '/') + '#' + params.toString() : '',
+      cabinetId: /^[0-9a-f]{32}$/.test(cabinetId) ? cabinetId : '',
+      cabinetTicket: /^[A-Za-z0-9_-]{30,128}$/.test(cabinetTicket) ? cabinetTicket : ''
     };
   }
   function formatAnnouncementDate(value) {
