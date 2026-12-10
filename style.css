@@ -14,6 +14,7 @@
 @media(max-width:600px){.top{align-items:flex-start;flex-direction:column;gap:8px}.secure-label{max-width:100%;overflow-wrap:anywhere}}
 .top-account{display:flex;align-items:center;gap:10px;margin-left:auto}.cabinet-logout{margin:0;padding:5px 0;min-height:0;border:0;background:transparent;color:var(--accent);font:inherit;font-size:.78rem;font-weight:750;text-decoration:underline;text-underline-offset:3px;white-space:nowrap;cursor:pointer}.account-details{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0}.account-details>a{color:var(--accent);font-weight:700;text-decoration:none}.account-status{display:block;color:var(--text);font-weight:750}.account-remaining,.account-name{display:block;color:var(--muted);font-size:.82rem;line-height:1.4}.hero .account-note{align-items:flex-start}.hero .status-dot{margin-top:5px}
 @media(max-width:600px){.top-account{align-self:flex-end}}
+.brand{gap:8px;line-height:1;white-space:nowrap}img.brand-mark{display:block;width:42px;height:42px;flex:0 0 auto;object-fit:contain;border-radius:11px;background:transparent;color:transparent}.hero.is-authenticated h1{font-size:clamp(1.5rem,4vw,2rem);line-height:1.12;letter-spacing:-.03em}
 .shell,.hero,.card,.section-heading,.connection-row,.connection-actions,.app-list,.app-option{min-width:0;max-width:100%}
 .cabinet-auth{width:100%;min-width:0}.cabinet-auth .button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .connection-actions .button{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}

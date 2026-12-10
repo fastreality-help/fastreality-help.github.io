@@ -202,8 +202,8 @@
         entry.appendChild(p);
         feed.appendChild(entry);
       });
-      var subscriptionCard = document.getElementById('connection-block');
-      if (feed.children.length > 1 && subscriptionCard) subscriptionCard.after(feed);
+      var connectionCard = document.getElementById('connection-block');
+      if (feed.children.length > 1 && connectionCard) connectionCard.before(feed);
     }).catch(function () {});
   }
 
@@ -214,6 +214,7 @@
 
   var parsed = window.FastRealityCompat.parse(location);
   var pageTitle = document.getElementById('page-title');
+  var hero = document.getElementById('hero');
   var heroEyebrow = document.getElementById('hero-eyebrow');
   var heroLead = document.getElementById('hero-lead');
   var headerLoginLabel = document.getElementById('header-login-label');
@@ -230,6 +231,7 @@
   var check = { platform: platformSelect.value, hasSubscription: false, legacyKeyCount: Object.keys(parsed.links).length };
 
   function setCabinetHeader(isLoggedIn) {
+    hero.classList.toggle('is-authenticated', isLoggedIn);
     pageTitle.textContent = isLoggedIn ? 'Личный кабинет' : 'Подключите наш сервис';
     heroEyebrow.hidden = isLoggedIn;
     heroLead.hidden = isLoggedIn;
@@ -293,9 +295,9 @@
     var now = Date.now();
     var hasSubscription = typeof profile.subscriptionUrl === 'string' && profile.subscriptionUrl.length > 0;
     accountRemaining.hidden = true;
-    var displayName = typeof profile.displayName === 'string' ? profile.displayName.trim() : '';
-    accountName.textContent = displayName ? 'Пользователь: ' + displayName : '';
-    accountName.hidden = !displayName;
+    var login = typeof profile.login === 'string' ? profile.login.trim() : '';
+    accountName.textContent = login ? 'Логин: ' + login : '';
+    accountName.hidden = !login;
     if (status === 'active' && expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() > now) {
       var dateText = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }).format(expiration);
       var remaining = Math.max(1, Math.ceil((expiration.getTime() - now) / 86400000));

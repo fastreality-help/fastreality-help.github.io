@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
   <meta name="referrer" content="no-referrer">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://sub.fastreality.net; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self' https://sub.fastreality.net; img-src 'self' data:; base-uri 'none'; form-action 'none'; object-src 'none'">
   <meta name="theme-color" content="#10131c">
   <title>Подключение — FastReality</title>
   <link rel="stylesheet" href="./style.css">
@@ -16,14 +16,14 @@
 <body>
   <main class="shell">
     <header class="top">
-      <a class="brand" href="/" aria-label="FastReality — главная"><span class="brand-mark">F</span> FastReality</a>
+      <a class="brand" href="/" aria-label="FastReality — главная"><img class="brand-mark" src="./fastreality-logo.png" width="42" height="42" alt="" decoding="async"><span>FastReality</span></a>
       <div class="top-account">
         <span class="secure-label" id="header-login-label">Личный кабинет подключения</span>
         <button id="cabinet-logout" class="cabinet-logout" type="button" hidden>Выйти из кабинета</button>
       </div>
     </header>
 
-    <section class="hero" aria-labelledby="page-title">
+    <section class="hero" id="hero" aria-labelledby="page-title">
       <p class="eyebrow" id="hero-eyebrow">НАСТРОЙКА СЕРВИСА</p>
       <h1 id="page-title">Подключите наш сервис</h1>
       <p class="lead" id="hero-lead">Войдите через Telegram, чтобы получить подписку и актуальные ссылки подключения.</p>
