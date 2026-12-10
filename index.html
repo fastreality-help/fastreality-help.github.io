@@ -23,23 +23,48 @@
     <section class="hero" aria-labelledby="page-title">
       <p class="eyebrow">НАСТРОЙКА VPN</p>
       <h1 id="page-title">Подключите VPN</h1>
-      <p class="lead">Выберите устройство, установите приложение и добавьте подписку.</p>
+      <p class="lead">Войдите через Telegram, чтобы увидеть подписку и актуальные ссылки подключения.</p>
       <div class="account-note" id="account-note">
         <span class="status-dot" aria-hidden="true"></span>
         <span id="account-status">Статус подписки появится после подтверждения личности.</span>
         <a id="account-bot-link" href="https://t.me/FastRealityBot" target="_blank" rel="noopener noreferrer">Открыть бота</a>
       </div>
       <div id="cabinet-auth" class="cabinet-auth" hidden>
-        <button id="cabinet-login" class="button secondary" type="button">Подтвердить через Telegram</button>
+        <button id="cabinet-login" class="button secondary" type="button">Войти / зарегистрироваться через Telegram</button>
         <a id="cabinet-telegram-link" class="button secondary" href="https://t.me/FastRealityBot" target="_blank" rel="noopener noreferrer" hidden>Открыть Telegram</a>
+        <button id="cabinet-retry" class="button secondary" type="button" hidden>Повторить запрос</button>
         <p id="cabinet-auth-note" class="privacy-note" aria-live="polite"></p>
       </div>
+      <button id="cabinet-logout" class="button secondary cabinet-logout" type="button" hidden>Выйти из кабинета</button>
     </section>
 
-    <section class="card" aria-labelledby="platform-title">
+    <section class="card" id="connection-block" aria-labelledby="connection-title">
       <div class="section-heading">
         <span class="step">01</span>
-        <div><h2 id="platform-title">Ваше устройство</h2><p>Определили автоматически — при необходимости выберите вручную.</p></div>
+        <div><h2 id="connection-title">Подключение</h2><p>Выберите нужную ссылку. QR-коды создаются на этом устройстве.</p></div>
+      </div>
+      <div class="connection-list">
+        <article class="connection-row" data-connection="subscription">
+          <div class="connection-copy"><h3>Ссылка подписки</h3><p id="subscription-state" class="connection-state">Доступна после входа в кабинет</p></div>
+          <div class="connection-actions"><button id="copy-sub" class="button secondary" type="button" disabled>Копировать</button><button id="qr-sub" class="button secondary" type="button" disabled>Показать QR-код</button></div>
+        </article>
+        <article class="connection-row" data-connection="fi">
+          <div class="connection-copy"><h3>Прямая ссылка FI — Финляндия</h3><p id="fi-state" class="connection-state">Доступна после входа в кабинет</p></div>
+          <div class="connection-actions"><button id="copy-fi" class="button secondary" type="button" disabled>Копировать</button><button id="qr-fi" class="button secondary" type="button" disabled>Показать QR-код</button></div>
+        </article>
+        <article class="connection-row" data-connection="sk">
+          <div class="connection-copy"><h3>Прямая ссылка SK — Братислава</h3><p id="sk-state" class="connection-state">Доступна после входа в кабинет</p></div>
+          <div class="connection-actions"><button id="copy-sk" class="button secondary" type="button" disabled>Копировать</button><button id="qr-sk" class="button secondary" type="button" disabled>Показать QR-код</button></div>
+        </article>
+      </div>
+      <p class="privacy-note connection-privacy">Персональные ссылки передаются только по вашему действию: копированию или созданию QR-кода.</p>
+      <p id="no-subscription" class="notice" hidden>Подписки пока нет. Нажмите «Подключить VPN» в боте FastReality.</p>
+    </section>
+
+    <section class="card" id="instructions-card" aria-labelledby="steps-title">
+      <div class="section-heading">
+        <span class="step">03</span>
+        <div><h2 id="steps-title">Инструкция подключения</h2><p>Выберите устройство и приложение, затем добавьте подписку и включите VPN.</p></div>
       </div>
       <label class="field-label" for="platform">Платформа</label>
       <select id="platform" class="select">
@@ -50,33 +75,21 @@
         <option value="tv">Android TV</option>
       </select>
       <div id="apps" class="app-list" aria-live="polite"></div>
-    </section>
 
-    <section class="card" aria-labelledby="steps-title">
-      <div class="section-heading">
-        <span class="step">02</span>
-        <div><h2 id="steps-title">Добавьте подписку</h2><p>Три шага — и можно подключаться.</p></div>
-      </div>
       <ol class="steps">
         <li><span>Установить приложение</span><small>Выберите его выше и откройте ссылку магазина или разработчика.</small></li>
         <li><span>Добавить подписку</span><small id="import-help">Скопируйте ссылку и добавьте её в выбранное приложение.</small></li>
         <li><span>Включить VPN</span><small>Разрешите создание VPN-подключения, если устройство спросит.</small></li>
       </ol>
-      <div id="subscription-actions" class="subscription-actions" hidden>
-        <button id="copy-sub" class="button primary" type="button">Скопировать подписку</button>
-        <button id="show-qr" class="button secondary" type="button">QR-код</button>
-        <p class="privacy-note">Ссылка обрабатывается в браузере. Страница не отправляет её в аналитику или QR-сервисы.</p>
-      </div>
-      <p id="no-subscription" class="notice" hidden>Ссылка подписки в этой странице недоступна. Откройте веб-кабинет из бота FastReality.</p>
     </section>
 
     <details class="card separate-keys" id="separate-keys" hidden>
-      <summary><span><span class="step">03</span> Отдельные ключи</span><span class="chevron" aria-hidden="true">⌄</span></summary>
-      <p class="muted">Эти ключи подключаются по отдельности. Для обычного подключения используйте подписку выше.</p>
+      <summary><span><span class="step">04</span> Дополнительные старые ключи</span><span class="chevron" aria-hidden="true">⌄</span></summary>
+      <p class="muted">Этот блок нужен только для ранее выданных форматов ссылок.</p>
       <div id="keys" class="key-list"></div>
     </details>
 
-    <section class="card help-card">
+    <section class="card help-card" id="help-card">
       <h2>Если не подключается</h2>
       <p>Проверьте, что подписка добавлена целиком и VPN включён в приложении. Если проблема осталась, напишите в поддержку.</p>
       <div class="help-actions">
@@ -93,8 +106,8 @@
     <section class="modal-panel" role="dialog" aria-modal="true" aria-labelledby="qr-title">
       <button class="modal-close" type="button" data-close-qr aria-label="Закрыть">×</button>
       <p class="eyebrow">FASTREALITY</p>
-      <h2 id="qr-title">QR-код подписки</h2>
-      <p class="muted">Отсканируйте его VPN-приложением. QR создаётся на этом устройстве.</p>
+      <h2 id="qr-title">QR-код</h2>
+      <p id="qr-description" class="muted">QR создаётся локально на этом устройстве.</p>
       <canvas id="qr-canvas" width="240" height="240" aria-label="QR-код подписки"></canvas>
       <p id="qr-error" class="error" hidden>Ссылка слишком длинная для QR. Используйте кнопку копирования.</p>
     </section>

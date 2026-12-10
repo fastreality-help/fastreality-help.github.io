@@ -203,7 +203,8 @@
         feed.appendChild(entry);
       });
       var hero = document.querySelector('.hero');
-      if (feed.children.length > 1 && hero) hero.after(feed);
+      var helpCard = document.getElementById('help-card');
+      if (feed.children.length > 1 && helpCard) helpCard.after(feed);
     }).catch(function () {});
   }
 
@@ -219,39 +220,73 @@
   var cabinetLogin = document.getElementById('cabinet-login');
   var cabinetTelegramLink = document.getElementById('cabinet-telegram-link');
   var cabinetAuthNote = document.getElementById('cabinet-auth-note');
+  var cabinetRetry = document.getElementById('cabinet-retry');
+  var cabinetLogout = document.getElementById('cabinet-logout');
   var check = { platform: platformSelect.value, hasSubscription: false, legacyKeyCount: Object.keys(parsed.links).length };
 
-  function enableSubscription(subscription, requireFastRealityHost) {
-    if (typeof subscription !== 'string' || (requireFastRealityHost && !/^https:\/\/sub\.fastreality\.net\/sub\//i.test(subscription))) return false;
-    document.getElementById('subscription-actions').hidden = false;
-    document.getElementById('no-subscription').hidden = true;
-    document.getElementById('copy-sub').onclick = function () { copyText(subscription, 'Ссылка подписки скопирована'); };
-    document.getElementById('show-qr').onclick = function () {
-      var error = document.getElementById('qr-error');
-      error.hidden = true;
-      try {
-        drawQr(subscription);
-        document.getElementById('qr-modal').hidden = false;
-        document.getElementById('qr-modal').querySelector('.modal-close').focus();
-      } catch (_e) { error.hidden = false; }
-    };
-    check.hasSubscription = true;
-    return true;
+  function showQr(value, title) {
+    var error = document.getElementById('qr-error');
+    var modal = document.getElementById('qr-modal');
+    var canvas = document.getElementById('qr-canvas');
+    error.hidden = true;
+    modal.hidden = true;
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    try {
+      drawQr(value);
+      document.getElementById('qr-title').textContent = title;
+      document.getElementById('qr-description').textContent = 'Отсканируйте код VPN-приложением. QR создаётся локально на этом устройстве.';
+      modal.hidden = false;
+      modal.querySelector('.modal-close').focus();
+    } catch (_e) {
+      error.hidden = false;
+      modal.hidden = false;
+    }
+  }
+
+  function bindConnection(key, value, label) {
+    var stateId = key === 'sub' ? 'subscription-state' : key + '-state';
+    var copy = document.getElementById('copy-' + key);
+    var qr = document.getElementById('qr-' + key);
+    var state = document.getElementById(stateId);
+    var available = typeof value === 'string' && value.length > 0;
+    copy.disabled = !available;
+    qr.disabled = !available;
+    state.textContent = available ? 'Ссылка готова' : 'Ссылка пока недоступна';
+    copy.onclick = available ? function () { copyText(value, 'Ссылка скопирована'); } : null;
+    qr.onclick = available ? function () { showQr(value, label); } : null;
+    if (key === 'sub') check.hasSubscription = available;
+  }
+
+  function renderConnections(profile) {
+    profile = profile || {};
+    var links = profile.directLinks || {};
+    bindConnection('sub', profile.subscriptionUrl || '', 'Ссылка подписки');
+    bindConnection('fi', links.fi || '', 'Прямая ссылка FI — Финляндия');
+    bindConnection('sk', links.sk || '', 'Прямая ссылка SK — Братислава');
   }
 
   function renderCabinetProfile(profile) {
     var status = String(profile.status || 'unavailable').toLowerCase();
     var expiration = profile.expiresAt ? new Date(profile.expiresAt) : null;
     var now = Date.now();
+    var hasSubscription = typeof profile.subscriptionUrl === 'string' && profile.subscriptionUrl.length > 0;
     if (status === 'active' && expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() > now) {
       var dateText = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }).format(expiration);
       var remaining = Math.max(1, Math.ceil((expiration.getTime() - now) / 86400000));
       accountStatus.textContent = 'Активна до ' + dateText + ' · осталось ' + remaining + ' дн.';
       accountBotLink.hidden = true;
+    } else if (status === 'active') {
+      accountStatus.textContent = 'Подписка активна';
+      accountBotLink.hidden = true;
     } else if (status === 'expired' || (expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() <= now)) {
       accountStatus.textContent = 'Подписка истекла';
       accountBotLink.href = 'https://t.me/FastRealityBot?start=tariffs';
-      accountBotLink.textContent = 'Продлить';
+      accountBotLink.textContent = 'Продлить подписку';
+      accountBotLink.hidden = false;
+    } else if (!hasSubscription && status !== 'unavailable') {
+      accountStatus.textContent = 'Подписки пока нет';
+      accountBotLink.href = 'https://t.me/FastRealityBot';
+      accountBotLink.textContent = 'Подключить VPN';
       accountBotLink.hidden = false;
     } else {
       accountStatus.textContent = status === 'unavailable' ? 'Не удалось проверить подписку' : 'Статус подписки: ' + status;
@@ -260,12 +295,13 @@
       accountBotLink.hidden = false;
     }
     cabinetAuth.hidden = true;
-    var hasLink = enableSubscription(profile.subscriptionUrl, true);
-    if (!hasLink) {
-      var note = document.getElementById('no-subscription');
-      note.textContent = 'Ссылка подписки сейчас недоступна. Откройте бота FastReality.';
-      note.hidden = false;
-    }
+    cabinetRetry.hidden = true;
+    cabinetLogout.hidden = false;
+    renderConnections(profile);
+    var note = document.getElementById('no-subscription');
+    note.textContent = status === 'expired' ? 'Подписка истекла. Продлите её в боте FastReality.' :
+      'Подписки пока нет. Нажмите «Подключить VPN» в боте FastReality.';
+    note.hidden = hasSubscription;
   }
 
   function cabinetRequest(path, body) {
@@ -285,8 +321,11 @@
     accountStatus.textContent = 'Подписка появится после подтверждения личности через Telegram.';
     accountBotLink.hidden = true;
     cabinetAuth.hidden = false;
-    cabinetAuthNote.textContent = 'Бот проверит, что кабинет принадлежит вашему аккаунту, и пришлёт одноразовую кнопку возврата.';
+    cabinetAuthNote.textContent = 'Подтвердите вход в боте. Для нового пользователя регистрация начнётся только после отдельного подтверждения.';
     cabinetLogin.hidden = false;
+    cabinetRetry.hidden = true;
+    cabinetLogout.hidden = true;
+    document.getElementById('no-subscription').hidden = true;
   }
 
   function showUnavailable() {
@@ -294,9 +333,12 @@
     accountBotLink.href = 'https://t.me/FastRealityBot';
     accountBotLink.textContent = 'Открыть бота';
     accountBotLink.hidden = false;
-    cabinetAuth.hidden = true;
-    document.getElementById('no-subscription').textContent = 'Не удалось проверить подписку. Попробуйте позже или откройте бота FastReality.';
-    document.getElementById('no-subscription').hidden = false;
+    cabinetAuth.hidden = false;
+    cabinetAuthNote.textContent = 'Не удалось загрузить данные. Попробуйте запросить их ещё раз.';
+    cabinetLogin.hidden = true;
+    cabinetRetry.hidden = false;
+    cabinetLogout.hidden = true;
+    document.getElementById('no-subscription').hidden = true;
   }
 
   function loadCabinet() {
@@ -307,10 +349,40 @@
     }).catch(showUnavailable);
   }
 
+  function startCabinetLogin() {
+    cabinetLogin.disabled = true;
+    cabinetAuthNote.textContent = 'Открываем FastReality в Telegram…';
+    cabinetTelegramLink.hidden = true;
+    var telegramWindow = window.open('about:blank', '_blank');
+    if (telegramWindow) telegramWindow.opener = null;
+    var endpoint = parsed.cabinetId ? 'challenge' : 'entry';
+    var body = parsed.cabinetId ? { cabinetId: parsed.cabinetId } : {};
+    cabinetRequest(endpoint, body).then(function (result) {
+      var prefix = parsed.cabinetId ? 'cab_' : 'web_';
+      var expected = new RegExp('^https://t\\.me/[A-Za-z0-9_]{5,32}\\?start=' + prefix + '[0-9a-f]{32}$');
+      if (!result.ok || !result.payload || typeof result.payload.telegramUrl !== 'string' || !expected.test(result.payload.telegramUrl)) {
+        if (telegramWindow) telegramWindow.close();
+        cabinetAuthNote.textContent = 'Не удалось начать вход. Попробуйте позже.';
+        return;
+      }
+      if (telegramWindow) {
+        telegramWindow.location.replace(result.payload.telegramUrl);
+        cabinetAuthNote.textContent = 'Подтвердите вход в чате FastReality и вернитесь на сайт по кнопке из бота.';
+      } else {
+        cabinetTelegramLink.href = result.payload.telegramUrl;
+        cabinetTelegramLink.hidden = false;
+        cabinetAuthNote.textContent = 'Браузер заблокировал открытие Telegram. Нажмите ссылку ниже.';
+      }
+    }).catch(function () {
+      if (telegramWindow) telegramWindow.close();
+      cabinetAuthNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+    }).finally(function () { cabinetLogin.disabled = false; });
+  }
+
   if (parsed.cabinetId) {
     renderKeys({});
-    document.getElementById('subscription-actions').hidden = true;
     document.getElementById('no-subscription').hidden = true;
+    renderConnections({});
     showAuth();
     if (parsed.cabinetTicket) {
       var oneTimeTicket = parsed.cabinetTicket;
@@ -323,28 +395,35 @@
     } else {
       loadCabinet();
     }
-    cabinetLogin.addEventListener('click', function () {
-      cabinetLogin.disabled = true;
-      cabinetAuthNote.textContent = 'Готовим подтверждение…';
-      cabinetRequest('challenge', { cabinetId: parsed.cabinetId }).then(function (result) {
-        if (!result.ok || !result.payload || typeof result.payload.telegramUrl !== 'string' || !/^https:\/\/t\.me\/[A-Za-z0-9_]{5,32}\?start=cab_[0-9a-f]{32}$/.test(result.payload.telegramUrl)) {
-          cabinetAuthNote.textContent = 'Не удалось начать подтверждение. Попробуйте позже.';
-          return;
-        }
-        cabinetTelegramLink.href = result.payload.telegramUrl;
-        cabinetTelegramLink.hidden = false;
-        cabinetAuthNote.textContent = 'Откройте Telegram, подтвердите вход в боте и нажмите присланную кнопку возврата.';
-      }).catch(function () { cabinetAuthNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.'; })
-        .finally(function () { cabinetLogin.disabled = false; });
-    });
+    cabinetLogin.addEventListener('click', startCabinetLogin);
   } else {
-    renderKeys(parsed.links);
-    if (parsed.subscription) {
-      enableSubscription(parsed.subscription, false);
+    var legacy = !!parsed.subscription || !!parsed.hasUuid || Object.keys(parsed.links).length > 0;
+    renderKeys({ nl: parsed.links.nl });
+    if (legacy) {
+      renderConnections({ subscriptionUrl: parsed.subscription, directLinks: parsed.links });
+      accountStatus.textContent = 'Открыта ранее выданная ссылка. Войдите через Telegram, чтобы увидеть текущий статус подписки.';
+      accountBotLink.hidden = true;
+      cabinetAuth.hidden = false;
+      cabinetAuthNote.textContent = 'Старые ключи и подписки доступны ниже. Вход откроет кабинет привязанного Telegram-аккаунта.';
+      cabinetLogin.hidden = false;
+      cabinetRetry.hidden = true;
     } else {
-      document.getElementById('no-subscription').hidden = false;
+      renderConnections({});
+      loadCabinet();
     }
+    cabinetLogin.addEventListener('click', startCabinetLogin);
   }
+
+  cabinetRetry.addEventListener('click', loadCabinet);
+  cabinetLogout.addEventListener('click', function () {
+    cabinetLogout.disabled = true;
+    cabinetRequest('logout', {}).then(function () {
+      history.replaceState(null, '', String(location.pathname || '/') +
+        String(location.search || '') + (parsed.cabinetId ? '#cab=' + encodeURIComponent(parsed.cabinetId) : ''));
+      renderConnections({});
+      showAuth();
+    }).catch(showUnavailable).finally(function () { cabinetLogout.disabled = false; });
+  });
   document.querySelectorAll('[data-close-qr]').forEach(function (element) {
     element.addEventListener('click', function () { document.getElementById('qr-modal').hidden = true; });
   });
