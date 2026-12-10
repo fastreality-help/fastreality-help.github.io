@@ -8,3 +8,7 @@
 @media(max-width:600px){.connection-row{align-items:stretch;flex-direction:column;gap:10px}.connection-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.connection-actions .button{width:100%;min-width:0;padding:0 7px;font-size:.76rem;white-space:normal;line-height:1.2}.connection-copy h3{font-size:.88rem}.account-note{align-items:flex-start}.account-note .status-dot{margin-top:5px}}
 /* Stable cabinet authentication controls */
 .cabinet-auth{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:10px 0 0}.cabinet-auth .button{min-height:40px}.cabinet-auth .privacy-note{flex-basis:100%}#account-bot-link[hidden],#cabinet-telegram-link[hidden]{display:none}
+/* Small-screen layout and native hidden-attribute behavior. */
+[hidden]{display:none!important}
+.connection-actions{min-width:0}.connection-actions .button{overflow-wrap:anywhere}
+@media(max-width:600px){.top{align-items:flex-start;flex-direction:column;gap:8px}.secure-label{max-width:100%;overflow-wrap:anywhere}}
