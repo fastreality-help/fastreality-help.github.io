@@ -12,3 +12,6 @@
 [hidden]{display:none!important}
 .connection-actions{min-width:0}.connection-actions .button{overflow-wrap:anywhere}
 @media(max-width:600px){.top{align-items:flex-start;flex-direction:column;gap:8px}.secure-label{max-width:100%;overflow-wrap:anywhere}}
+.shell,.hero,.card,.section-heading,.connection-row,.connection-actions,.app-list,.app-option{min-width:0;max-width:100%}
+.cabinet-auth{width:100%;min-width:0}.cabinet-auth .button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.connection-actions .button{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}
