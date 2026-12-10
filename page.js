@@ -283,6 +283,11 @@
       accountBotLink.href = 'https://t.me/FastRealityBot?start=tariffs';
       accountBotLink.textContent = 'Продлить подписку';
       accountBotLink.hidden = false;
+    } else if (status === 'disabled' || status === 'limited') {
+      accountStatus.textContent = 'Подписка недоступна. Уточните статус в боте FastReality.';
+      accountBotLink.href = 'https://t.me/FastRealityBot';
+      accountBotLink.textContent = 'Открыть бота';
+      accountBotLink.hidden = false;
     } else if (!hasSubscription && status !== 'unavailable') {
       accountStatus.textContent = 'Подписки пока нет';
       accountBotLink.href = 'https://t.me/FastRealityBot';
