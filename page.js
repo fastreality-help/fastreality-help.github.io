@@ -323,10 +323,10 @@
   }
 
   function showAuth() {
-    accountStatus.textContent = 'Подписка появится после подтверждения личности через Telegram.';
+    accountStatus.textContent = 'Информация о вашей подписке появится после авторизации.';
     accountBotLink.hidden = true;
     cabinetAuth.hidden = false;
-    cabinetAuthNote.textContent = 'Подтвердите вход в боте. Для нового пользователя регистрация начнётся только после отдельного подтверждения.';
+    cabinetAuthNote.textContent = '';
     cabinetLogin.hidden = false;
     cabinetRetry.hidden = true;
     cabinetLogout.hidden = true;
