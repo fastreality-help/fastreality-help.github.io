@@ -202,9 +202,8 @@
         entry.appendChild(p);
         feed.appendChild(entry);
       });
-      var hero = document.querySelector('.hero');
-      var helpCard = document.getElementById('help-card');
-      if (feed.children.length > 1 && helpCard) helpCard.after(feed);
+      var subscriptionCard = document.getElementById('connection-block');
+      if (feed.children.length > 1 && subscriptionCard) subscriptionCard.after(feed);
     }).catch(function () {});
   }
 
@@ -214,7 +213,13 @@
   renderAnnouncements();
 
   var parsed = window.FastRealityCompat.parse(location);
+  var pageTitle = document.getElementById('page-title');
+  var heroEyebrow = document.getElementById('hero-eyebrow');
+  var heroLead = document.getElementById('hero-lead');
+  var headerLoginLabel = document.getElementById('header-login-label');
   var accountStatus = document.getElementById('account-status');
+  var accountRemaining = document.getElementById('account-remaining');
+  var accountName = document.getElementById('account-name');
   var accountBotLink = document.getElementById('account-bot-link');
   var cabinetAuth = document.getElementById('cabinet-auth');
   var cabinetLogin = document.getElementById('cabinet-login');
@@ -223,6 +228,22 @@
   var cabinetRetry = document.getElementById('cabinet-retry');
   var cabinetLogout = document.getElementById('cabinet-logout');
   var check = { platform: platformSelect.value, hasSubscription: false, legacyKeyCount: Object.keys(parsed.links).length };
+
+  function setCabinetHeader(isLoggedIn) {
+    pageTitle.textContent = isLoggedIn ? 'Личный кабинет' : 'Подключите наш сервис';
+    heroEyebrow.hidden = isLoggedIn;
+    heroLead.hidden = isLoggedIn;
+    headerLoginLabel.hidden = isLoggedIn;
+  }
+
+  function dayWord(value) {
+    var lastTwo = value % 100;
+    var last = value % 10;
+    if (lastTwo >= 11 && lastTwo <= 14) return 'дней';
+    if (last === 1) return 'день';
+    if (last >= 2 && last <= 4) return 'дня';
+    return 'дней';
+  }
 
   function showQr(value, title) {
     var error = document.getElementById('qr-error');
@@ -266,14 +287,21 @@
   }
 
   function renderCabinetProfile(profile) {
+    setCabinetHeader(true);
     var status = String(profile.status || 'unavailable').toLowerCase();
     var expiration = profile.expiresAt ? new Date(profile.expiresAt) : null;
     var now = Date.now();
     var hasSubscription = typeof profile.subscriptionUrl === 'string' && profile.subscriptionUrl.length > 0;
+    accountRemaining.hidden = true;
+    var displayName = typeof profile.displayName === 'string' ? profile.displayName.trim() : '';
+    accountName.textContent = displayName ? 'Пользователь: ' + displayName : '';
+    accountName.hidden = !displayName;
     if (status === 'active' && expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() > now) {
-      var dateText = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' }).format(expiration);
+      var dateText = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }).format(expiration);
       var remaining = Math.max(1, Math.ceil((expiration.getTime() - now) / 86400000));
-      accountStatus.textContent = 'Активна до ' + dateText + ' · осталось ' + remaining + ' дн.';
+      accountStatus.textContent = 'Подписка активна до ' + dateText;
+      accountRemaining.textContent = 'Осталось ' + remaining + ' ' + dayWord(remaining);
+      accountRemaining.hidden = false;
       accountBotLink.hidden = true;
     } else if (status === 'active') {
       accountStatus.textContent = 'Подписка активна';
@@ -323,7 +351,12 @@
   }
 
   function showAuth() {
+    setCabinetHeader(false);
     accountStatus.textContent = 'Информация о вашей подписке появится после авторизации.';
+    accountRemaining.textContent = '';
+    accountRemaining.hidden = true;
+    accountName.textContent = '';
+    accountName.hidden = true;
     accountBotLink.hidden = true;
     cabinetAuth.hidden = false;
     cabinetAuthNote.textContent = '';
@@ -334,7 +367,10 @@
   }
 
   function showUnavailable() {
+    setCabinetHeader(true);
     accountStatus.textContent = 'Не удалось проверить подписку';
+    accountRemaining.textContent = '';
+    accountRemaining.hidden = true;
     accountBotLink.href = 'https://t.me/FastRealityBot';
     accountBotLink.textContent = 'Открыть бота';
     accountBotLink.hidden = false;
@@ -412,6 +448,7 @@
       cabinetAuthNote.textContent = 'Старые ключи и подписки доступны ниже. Вход откроет кабинет привязанного Telegram-аккаунта.';
       cabinetLogin.hidden = false;
       cabinetRetry.hidden = true;
+      loadCabinet();
     } else {
       renderConnections({});
       loadCabinet();
