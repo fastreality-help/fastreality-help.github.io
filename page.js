@@ -213,6 +213,8 @@
   renderAnnouncements();
 
   var parsed = window.FastRealityCompat.parse(location);
+  var cabinetIdForLogin = parsed.cabinetId || '';
+  var logoutLanding = new URLSearchParams(location.search || '').get('fr_logout') === '1';
   var pageTitle = document.getElementById('page-title');
   var hero = document.getElementById('hero');
   var heroEyebrow = document.getElementById('hero-eyebrow');
@@ -398,10 +400,10 @@
     cabinetTelegramLink.hidden = true;
     var telegramWindow = window.open('about:blank', '_blank');
     if (telegramWindow) telegramWindow.opener = null;
-    var endpoint = parsed.cabinetId ? 'challenge' : 'entry';
-    var body = parsed.cabinetId ? { cabinetId: parsed.cabinetId } : {};
+    var endpoint = cabinetIdForLogin ? 'challenge' : 'entry';
+    var body = cabinetIdForLogin ? { cabinetId: cabinetIdForLogin } : {};
     cabinetRequest(endpoint, body).then(function (result) {
-      var prefix = parsed.cabinetId ? 'cab_' : 'web_';
+      var prefix = cabinetIdForLogin ? 'cab_' : 'web_';
       var expected = new RegExp('^https://t\\.me/[A-Za-z0-9_]{5,32}\\?start=' + prefix + '[0-9a-f]{32}$');
       if (!result.ok || !result.payload || typeof result.payload.telegramUrl !== 'string' || !expected.test(result.payload.telegramUrl)) {
         if (telegramWindow) telegramWindow.close();
@@ -422,7 +424,53 @@
     }).finally(function () { cabinetLogin.disabled = false; });
   }
 
-  if (parsed.cabinetId) {
+  function finishSessionAndReturnHome() {
+    cabinetLogin.disabled = true;
+    cabinetRetry.disabled = true;
+    cabinetLogout.disabled = true;
+    cabinetAuth.hidden = false;
+    cabinetAuthNote.textContent = 'Завершаем текущий сеанс…';
+    cabinetLogin.hidden = true;
+    cabinetRetry.hidden = true;
+    cabinetLogout.hidden = true;
+    cabinetRequest('logout', {}).then(function (result) {
+      if (!result.ok) throw new Error('logout_failed');
+      cabinetIdForLogin = '';
+      history.replaceState(null, '', '/');
+      renderKeys({});
+      renderConnections({});
+      showAuth();
+      cabinetRetryAction = loadCabinet;
+    }).catch(function () {
+      setCabinetHeader(false);
+      accountStatus.textContent = 'Не удалось завершить сеанс';
+      accountRemaining.textContent = '';
+      accountRemaining.hidden = true;
+      accountName.textContent = '';
+      accountName.hidden = true;
+      accountBotLink.hidden = true;
+      cabinetAuth.hidden = false;
+      cabinetAuthNote.textContent = 'Не удалось завершить сеанс. Нажмите «Повторить», чтобы попробовать ещё раз.';
+      cabinetLogin.hidden = true;
+      cabinetRetry.hidden = false;
+      cabinetLogout.hidden = true;
+      cabinetRetryAction = finishSessionAndReturnHome;
+    }).finally(function () {
+      cabinetLogin.disabled = false;
+      cabinetRetry.disabled = false;
+      cabinetLogout.disabled = false;
+    });
+  }
+
+  var cabinetRetryAction = loadCabinet;
+
+  if (logoutLanding) {
+    renderKeys({});
+    renderConnections({});
+    showAuth();
+    cabinetRetryAction = finishSessionAndReturnHome;
+    finishSessionAndReturnHome();
+  } else if (parsed.cabinetId) {
     renderKeys({});
     document.getElementById('no-subscription').hidden = true;
     renderConnections({});
@@ -438,7 +486,6 @@
     } else {
       loadCabinet();
     }
-    cabinetLogin.addEventListener('click', startCabinetLogin);
   } else {
     var legacy = !!parsed.subscription || !!parsed.hasUuid || Object.keys(parsed.links).length > 0;
     renderKeys({ nl: parsed.links.nl });
@@ -455,18 +502,13 @@
       renderConnections({});
       loadCabinet();
     }
-    cabinetLogin.addEventListener('click', startCabinetLogin);
   }
 
-  cabinetRetry.addEventListener('click', loadCabinet);
+  cabinetLogin.addEventListener('click', startCabinetLogin);
+  cabinetRetry.addEventListener('click', function () { cabinetRetryAction(); });
   cabinetLogout.addEventListener('click', function () {
-    cabinetLogout.disabled = true;
-    cabinetRequest('logout', {}).then(function () {
-      history.replaceState(null, '', String(location.pathname || '/') +
-        String(location.search || '') + (parsed.cabinetId ? '#cab=' + encodeURIComponent(parsed.cabinetId) : ''));
-      renderConnections({});
-      showAuth();
-    }).catch(showUnavailable).finally(function () { cabinetLogout.disabled = false; });
+    cabinetRetryAction = finishSessionAndReturnHome;
+    finishSessionAndReturnHome();
   });
   document.querySelectorAll('[data-close-qr]').forEach(function (element) {
     element.addEventListener('click', function () { document.getElementById('qr-modal').hidden = true; });
