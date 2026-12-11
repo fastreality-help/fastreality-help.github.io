@@ -223,7 +223,9 @@
   var accountStatus = document.getElementById('account-status');
   var accountRemaining = document.getElementById('account-remaining');
   var accountName = document.getElementById('account-name');
+  var accountActions = document.getElementById('account-actions');
   var accountBotLink = document.getElementById('account-bot-link');
+  var accountOpenBotLink = document.getElementById('account-open-bot-link');
   var cabinetAuth = document.getElementById('cabinet-auth');
   var cabinetLogin = document.getElementById('cabinet-login');
   var cabinetTelegramLink = document.getElementById('cabinet-telegram-link');
@@ -296,6 +298,8 @@
     var expiration = profile.expiresAt ? new Date(profile.expiresAt) : null;
     var now = Date.now();
     var hasSubscription = typeof profile.subscriptionUrl === 'string' && profile.subscriptionUrl.length > 0;
+    accountActions.hidden = false;
+    accountOpenBotLink.href = 'https://t.me/FastRealityBot';
     accountRemaining.hidden = true;
     var login = typeof profile.login === 'string' ? profile.login.trim() : '';
     accountName.textContent = login ? 'Логин: ' + login : '';
@@ -306,10 +310,14 @@
       accountStatus.textContent = 'Подписка активна до ' + dateText;
       accountRemaining.textContent = 'Осталось ' + remaining + ' ' + dayWord(remaining);
       accountRemaining.hidden = false;
-      accountBotLink.hidden = true;
+      accountBotLink.href = 'https://t.me/FastRealityBot?start=tariffs';
+      accountBotLink.textContent = 'Продлить подписку';
+      accountBotLink.hidden = false;
     } else if (status === 'active') {
       accountStatus.textContent = 'Подписка активна';
-      accountBotLink.hidden = true;
+      accountBotLink.href = 'https://t.me/FastRealityBot?start=tariffs';
+      accountBotLink.textContent = 'Продлить подписку';
+      accountBotLink.hidden = false;
     } else if (status === 'expired' || (expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() <= now)) {
       accountStatus.textContent = 'Подписка истекла';
       accountBotLink.href = 'https://t.me/FastRealityBot?start=tariffs';
@@ -317,9 +325,7 @@
       accountBotLink.hidden = false;
     } else if (status === 'disabled' || status === 'limited') {
       accountStatus.textContent = 'Подписка недоступна. Уточните статус в боте FastReality.';
-      accountBotLink.href = 'https://t.me/FastRealityBot';
-      accountBotLink.textContent = 'Открыть бота';
-      accountBotLink.hidden = false;
+      accountBotLink.hidden = true;
     } else if (!hasSubscription && status !== 'unavailable') {
       accountStatus.textContent = 'Подписки пока нет';
       accountBotLink.href = 'https://t.me/FastRealityBot';
@@ -327,9 +333,7 @@
       accountBotLink.hidden = false;
     } else {
       accountStatus.textContent = status === 'unavailable' ? 'Не удалось проверить подписку' : 'Статус подписки: ' + status;
-      accountBotLink.href = 'https://t.me/FastRealityBot';
-      accountBotLink.textContent = 'Открыть бота';
-      accountBotLink.hidden = false;
+      accountBotLink.hidden = true;
     }
     cabinetAuth.hidden = true;
     cabinetRetry.hidden = true;
@@ -361,6 +365,7 @@
     accountRemaining.hidden = true;
     accountName.textContent = '';
     accountName.hidden = true;
+    accountActions.hidden = true;
     accountBotLink.hidden = true;
     cabinetAuth.hidden = false;
     cabinetAuthNote.textContent = '';
@@ -375,9 +380,9 @@
     accountStatus.textContent = 'Не удалось проверить подписку';
     accountRemaining.textContent = '';
     accountRemaining.hidden = true;
-    accountBotLink.href = 'https://t.me/FastRealityBot';
-    accountBotLink.textContent = 'Открыть бота';
-    accountBotLink.hidden = false;
+    accountActions.hidden = false;
+    accountOpenBotLink.href = 'https://t.me/FastRealityBot';
+    accountBotLink.hidden = true;
     cabinetAuth.hidden = false;
     cabinetAuthNote.textContent = 'Не удалось загрузить данные. Попробуйте запросить их ещё раз.';
     cabinetLogin.hidden = true;
@@ -433,6 +438,7 @@
     cabinetLogin.hidden = true;
     cabinetRetry.hidden = true;
     cabinetLogout.hidden = true;
+    accountActions.hidden = true;
     cabinetRequest('logout', {}).then(function (result) {
       if (!result.ok) throw new Error('logout_failed');
       cabinetIdForLogin = '';

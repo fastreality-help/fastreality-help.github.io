@@ -18,3 +18,6 @@
 .shell,.hero,.card,.section-heading,.connection-row,.connection-actions,.app-list,.app-option{min-width:0;max-width:100%}
 .cabinet-auth{width:100%;min-width:0}.cabinet-auth .button{max-width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .connection-actions .button{box-sizing:border-box;max-width:100%;overflow-wrap:anywhere}
+/* Account subscription actions: keep both destinations visible and thumb-friendly. */
+.account-actions{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin-top:8px}.account-actions .button{min-height:44px}.account-actions .button.primary{color:var(--accent-ink)}#account-actions[hidden],#account-bot-link[hidden]{display:none!important}
+@media(max-width:430px){.account-actions{display:grid;grid-template-columns:1fr}.account-actions .button{width:100%;min-width:0;white-space:normal}}
