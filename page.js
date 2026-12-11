@@ -302,7 +302,7 @@
     accountOpenBotLink.href = 'https://t.me/FastRealityBot';
     accountRemaining.hidden = true;
     var login = typeof profile.login === 'string' ? profile.login.trim() : '';
-    accountName.textContent = login ? 'Логин: ' + login : '';
+    accountName.textContent = login ? 'Пользователь: ' + login : '';
     accountName.hidden = !login;
     if (status === 'active' && expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() > now) {
       var dateText = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }).format(expiration);
