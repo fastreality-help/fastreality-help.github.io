@@ -223,15 +223,45 @@
   var accountStatus = document.getElementById('account-status');
   var accountRemaining = document.getElementById('account-remaining');
   var accountName = document.getElementById('account-name');
+  var accountEmailGroup = document.getElementById('account-email-group');
+  var accountEmailValue = document.getElementById('account-email-value');
+  var accountEmailToggle = document.getElementById('account-email-toggle');
+  var emailBindPanel = document.getElementById('email-bind-panel');
+  var emailBindStart = document.getElementById('email-bind-start');
+  var emailBindForm = document.getElementById('email-bind-form');
+  var emailBindAddress = document.getElementById('email-bind-address');
+  var emailBindSend = document.getElementById('email-bind-send');
+  var emailBindCodeGroup = document.getElementById('email-bind-code-group');
+  var emailBindCode = document.getElementById('email-bind-code');
+  var emailBindVerify = document.getElementById('email-bind-verify');
+  var emailBindNote = document.getElementById('email-bind-note');
+  var emailConsentRow = document.getElementById('email-consent-row');
+  var emailConsent = document.getElementById('email-consent');
+  var emailConsentNote = document.getElementById('email-consent-note');
   var accountActions = document.getElementById('account-actions');
   var accountBotLink = document.getElementById('account-bot-link');
   var accountOpenBotLink = document.getElementById('account-open-bot-link');
   var cabinetAuth = document.getElementById('cabinet-auth');
   var cabinetLogin = document.getElementById('cabinet-login');
+  var cabinetEmailLogin = document.getElementById('cabinet-email-login');
+  var emailLoginPanel = document.getElementById('email-login-panel');
+  var emailLoginAddress = document.getElementById('email-login-address');
+  var emailLoginSend = document.getElementById('email-login-send');
+  var emailLoginCodeGroup = document.getElementById('email-login-code-group');
+  var emailLoginCode = document.getElementById('email-login-code');
+  var emailLoginVerify = document.getElementById('email-login-verify');
+  var emailLoginNote = document.getElementById('email-login-note');
   var cabinetTelegramLink = document.getElementById('cabinet-telegram-link');
   var cabinetAuthNote = document.getElementById('cabinet-auth-note');
   var cabinetRetry = document.getElementById('cabinet-retry');
   var cabinetLogout = document.getElementById('cabinet-logout');
+  var emailVisible = false;
+  var accountEmailFull = '';
+  var emailConsentSaved = false;
+  var pendingBindEmail = '';
+  var pendingBindChallenge = '';
+  var pendingLoginEmail = '';
+  var pendingLoginChallenge = '';
   var check = { platform: platformSelect.value, hasSubscription: false, legacyKeyCount: Object.keys(parsed.links).length };
 
   function setCabinetHeader(isLoggedIn) {
@@ -249,6 +279,19 @@
     if (last === 1) return 'день';
     if (last >= 2 && last <= 4) return 'дня';
     return 'дней';
+  }
+
+  function maskedEmail(value) {
+    return Array.from(String(value || ''), function (character) { return character === '@' ? '@' : '*'; }).join('');
+  }
+
+  function setEmailVisibility(email, visible) {
+    emailVisible = !!visible;
+    accountEmailValue.textContent = emailVisible ? email : maskedEmail(email);
+    accountEmailToggle.classList.toggle('is-hidden', !emailVisible);
+    var label = emailVisible ? 'Скрыть email' : 'Показать email';
+    accountEmailToggle.setAttribute('aria-label', label);
+    accountEmailToggle.setAttribute('title', label);
   }
 
   function showQr(value, title) {
@@ -304,6 +347,20 @@
     var login = typeof profile.login === 'string' ? profile.login.trim() : '';
     accountName.textContent = login ? 'Пользователь: ' + login : '';
     accountName.hidden = !login;
+    var confirmedEmail = typeof profile.email === 'string' ? profile.email.trim() : '';
+    emailVisible = false;
+    accountEmailFull = confirmedEmail;
+    emailConsentSaved = profile.emailNewsletterConsent === true;
+    accountEmailGroup.hidden = !confirmedEmail;
+    accountEmailToggle.hidden = !confirmedEmail;
+    emailBindPanel.hidden = !!confirmedEmail;
+    emailBindForm.hidden = true;
+    emailBindCodeGroup.hidden = true;
+    emailBindNote.textContent = '';
+    emailConsentRow.hidden = !confirmedEmail;
+    emailConsent.checked = profile.emailNewsletterConsent === true;
+    emailConsentNote.textContent = '';
+    if (confirmedEmail) setEmailVisibility(confirmedEmail, false);
     if (status === 'active' && expiration && Number.isFinite(expiration.getTime()) && expiration.getTime() > now) {
       var dateText = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Moscow' }).format(expiration);
       var remaining = Math.max(1, Math.ceil((expiration.getTime() - now) / 86400000));
@@ -365,11 +422,23 @@
     accountRemaining.hidden = true;
     accountName.textContent = '';
     accountName.hidden = true;
+    accountEmailFull = '';
+    emailVisible = false;
+    accountEmailValue.textContent = '';
+    accountEmailGroup.hidden = true;
+    accountEmailToggle.hidden = true;
+    emailBindPanel.hidden = true;
+    emailConsentRow.hidden = true;
+    emailConsentNote.textContent = '';
     accountActions.hidden = true;
     accountBotLink.hidden = true;
     cabinetAuth.hidden = false;
     cabinetAuthNote.textContent = '';
     cabinetLogin.hidden = false;
+    cabinetEmailLogin.hidden = false;
+    emailLoginPanel.hidden = true;
+    emailLoginCodeGroup.hidden = true;
+    emailLoginNote.textContent = '';
     cabinetRetry.hidden = true;
     cabinetLogout.hidden = true;
     document.getElementById('no-subscription').hidden = true;
@@ -380,12 +449,22 @@
     accountStatus.textContent = 'Не удалось проверить подписку';
     accountRemaining.textContent = '';
     accountRemaining.hidden = true;
+    accountEmailFull = '';
+    emailVisible = false;
+    accountEmailValue.textContent = '';
+    accountEmailGroup.hidden = true;
+    accountEmailToggle.hidden = true;
+    emailBindPanel.hidden = true;
+    emailConsentRow.hidden = true;
+    emailConsentNote.textContent = '';
     accountActions.hidden = false;
     accountOpenBotLink.href = 'https://t.me/FastRealityBot';
     accountBotLink.hidden = true;
     cabinetAuth.hidden = false;
     cabinetAuthNote.textContent = 'Не удалось загрузить данные. Попробуйте запросить их ещё раз.';
     cabinetLogin.hidden = true;
+    cabinetEmailLogin.hidden = true;
+    emailLoginPanel.hidden = true;
     cabinetRetry.hidden = false;
     cabinetLogout.hidden = true;
     document.getElementById('no-subscription').hidden = true;
@@ -397,6 +476,111 @@
       if (!result.ok || !result.payload || typeof result.payload.status !== 'string') { showUnavailable(); return; }
       renderCabinetProfile(result.payload);
     }).catch(showUnavailable);
+  }
+
+  function emailRequestFailure(result, purpose) {
+    if (result.status === 429) return 'Слишком частые запросы. Попробуйте позже.';
+    if (result.status === 409 && purpose === 'bind') return 'Этот адрес уже связан с другим аккаунтом.';
+    if (result.status === 503) return 'Отправка кодов сейчас недоступна. Попробуйте позже.';
+    return 'Не удалось отправить код. Попробуйте позже.';
+  }
+
+  function requestBindCode() {
+    var email = String(emailBindAddress.value || '').trim();
+    emailBindSend.disabled = true;
+    emailBindNote.textContent = 'Отправляем код…';
+    cabinetRequest('email/bind/request', { email: email }).then(function (result) {
+      if (!result.ok || !result.payload || typeof result.payload.challengeId !== 'string') {
+        emailBindNote.textContent = emailRequestFailure(result, 'bind');
+        return;
+      }
+      pendingBindEmail = email;
+      pendingBindChallenge = result.payload.challengeId;
+      emailBindCodeGroup.hidden = false;
+      emailBindNote.textContent = 'Введите код из письма. Он действует 10 минут.';
+    }).catch(function () {
+      emailBindNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+    }).finally(function () { emailBindSend.disabled = false; });
+  }
+
+  function verifyBindCode() {
+    emailBindVerify.disabled = true;
+    emailBindNote.textContent = 'Проверяем код…';
+    cabinetRequest('email/bind/verify', {
+      email: pendingBindEmail, challengeId: pendingBindChallenge,
+      code: String(emailBindCode.value || '').trim()
+    }).then(function (result) {
+      if (!result.ok) {
+        emailBindNote.textContent = result.status === 409 ? 'Этот адрес уже связан с другим аккаунтом.' :
+          result.status === 401 ? 'Код неверный или устарел. Запросите новый.' : 'Не удалось подтвердить email. Попробуйте позже.';
+        return;
+      }
+      pendingBindEmail = '';
+      pendingBindChallenge = '';
+      emailBindAddress.value = '';
+      emailBindCode.value = '';
+      loadCabinet();
+    }).catch(function () {
+      emailBindNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+    }).finally(function () { emailBindVerify.disabled = false; });
+  }
+
+  function requestEmailLoginCode() {
+    var email = String(emailLoginAddress.value || '').trim();
+    emailLoginSend.disabled = true;
+    emailLoginNote.textContent = 'Если этот адрес подтверждён для входа, на него будет отправлен код.';
+    cabinetRequest('email/login/request', { email: email }).then(function (result) {
+      if (!result.ok || !result.payload || typeof result.payload.challengeId !== 'string') {
+        emailLoginNote.textContent = emailRequestFailure(result, 'login');
+        return;
+      }
+      pendingLoginEmail = email;
+      pendingLoginChallenge = result.payload.challengeId;
+      emailLoginCodeGroup.hidden = false;
+      emailLoginNote.textContent = 'Если адрес подтверждён для входа, проверьте почту и введите код.';
+    }).catch(function () {
+      emailLoginNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+    }).finally(function () { emailLoginSend.disabled = false; });
+  }
+
+  function verifyEmailLoginCode() {
+    emailLoginVerify.disabled = true;
+    emailLoginNote.textContent = 'Проверяем код…';
+    cabinetRequest('email/login/verify', {
+      email: pendingLoginEmail, challengeId: pendingLoginChallenge,
+      code: String(emailLoginCode.value || '').trim()
+    }).then(function (result) {
+      if (!result.ok) {
+        emailLoginNote.textContent = result.status === 401 ? 'Код неверный или устарел. Запросите новый.' :
+          'Не удалось выполнить вход. Попробуйте позже.';
+        return;
+      }
+      pendingLoginEmail = '';
+      pendingLoginChallenge = '';
+      emailLoginAddress.value = '';
+      emailLoginCode.value = '';
+      emailLoginPanel.hidden = true;
+      loadCabinet();
+    }).catch(function () {
+      emailLoginNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+    }).finally(function () { emailLoginVerify.disabled = false; });
+  }
+
+  function saveEmailConsent() {
+    var next = emailConsent.checked;
+    emailConsent.disabled = true;
+    cabinetRequest('email/consent', { enabled: next }).then(function (result) {
+      if (!result.ok) {
+        emailConsent.checked = emailConsentSaved;
+        emailConsentNote.textContent = 'Не удалось сохранить настройку. Попробуйте ещё раз.';
+        return;
+      }
+      emailConsentSaved = next;
+      emailConsentNote.textContent = next ? 'Настройка сохранена.' : 'Вы отписаны от новостей и уведомлений по email.';
+    }).catch(function () {
+      emailConsent.checked = emailConsentSaved;
+      emailConsentNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+    }).finally(function () { emailConsent.disabled = false; });
   }
 
   function startCabinetLogin() {
@@ -511,6 +695,23 @@
   }
 
   cabinetLogin.addEventListener('click', startCabinetLogin);
+  accountEmailToggle.addEventListener('click', function () {
+    setEmailVisibility(accountEmailFull, !emailVisible);
+  });
+  emailBindStart.addEventListener('click', function () {
+    emailBindForm.hidden = false;
+    emailBindStart.hidden = true;
+    emailBindAddress.focus();
+  });
+  emailBindSend.addEventListener('click', requestBindCode);
+  emailBindVerify.addEventListener('click', verifyBindCode);
+  cabinetEmailLogin.addEventListener('click', function () {
+    emailLoginPanel.hidden = !emailLoginPanel.hidden;
+    if (!emailLoginPanel.hidden) emailLoginAddress.focus();
+  });
+  emailLoginSend.addEventListener('click', requestEmailLoginCode);
+  emailLoginVerify.addEventListener('click', verifyEmailLoginCode);
+  emailConsent.addEventListener('change', saveEmailConsent);
   cabinetRetry.addEventListener('click', function () { cabinetRetryAction(); });
   cabinetLogout.addEventListener('click', function () {
     cabinetRetryAction = finishSessionAndReturnHome;
