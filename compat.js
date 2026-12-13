@@ -50,8 +50,7 @@
         if (links[code]) return;
         var ep = endpoints[code];
         var query = new URLSearchParams({ encryption: 'none', flow: reality.flow, type: 'tcp', security: 'reality', sni: reality.sni, fp: reality.fp, pbk: reality.pbk, sid: reality.sid });
-        var uid = params.get('uid');
-        var remark = (code === 'sk' ? '🇸🇰 SK' : '🇫🇮 FI') + (uid ? ' - ' + uid : '');
+        var remark = code === 'sk' ? '🇸🇰 FastReality · Словакия' : '🇫🇮 FastReality · Финляндия';
         links[code] = 'vless://' + encodeURIComponent(uuid) + '@' + ep[0] + ':' + ep[1] + '?' + query.toString() + '#' + encodeURIComponent(remark);
       });
     }
