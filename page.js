@@ -288,8 +288,8 @@
     profile = profile || {};
     var links = profile.directLinks || {};
     bindConnection('sub', profile.subscriptionUrl || '', 'Ссылка подписки');
-    bindConnection('fi', links.fi || '', 'Прямая ссылка FI — Финляндия');
-    bindConnection('sk', links.sk || '', 'Прямая ссылка SK — Братислава');
+    bindConnection('fi', links.fi || '', 'Финляндия');
+    bindConnection('sk', links.sk || '', 'Словакия');
   }
 
   function renderCabinetProfile(profile) {
