@@ -254,6 +254,7 @@
   var emailLoginCodeGroup = document.getElementById('email-login-code-group');
   var emailLoginCode = document.getElementById('email-login-code');
   var emailLoginVerify = document.getElementById('email-login-verify');
+  var emailLoginResend = document.getElementById('email-login-resend');
   var emailLoginNote = document.getElementById('email-login-note');
   var cabinetTelegramLink = document.getElementById('cabinet-telegram-link');
   var cabinetAuthNote = document.getElementById('cabinet-auth-note');
@@ -267,6 +268,8 @@
   var pendingEmailChange = false;
   var pendingLoginEmail = '';
   var pendingLoginChallenge = '';
+  var emailLoginCooldownTimer = 0;
+  var emailLoginCooldownGeneration = 0;
   var check = { platform: platformSelect.value, hasSubscription: false, legacyKeyCount: Object.keys(parsed.links).length };
 
   function setCabinetHeader(isLoggedIn) {
@@ -460,6 +463,9 @@
     cabinetEmailLogin.hidden = false;
     emailLoginPanel.hidden = true;
     emailLoginCodeGroup.hidden = true;
+    emailLoginResend.hidden = true;
+    emailLoginSend.hidden = false;
+    clearEmailLoginCooldown();
     emailLoginNote.textContent = '';
     cabinetRetry.hidden = true;
     cabinetLogout.hidden = true;
@@ -573,22 +579,60 @@
     }).finally(function () { emailBindResend.disabled = false; });
   }
 
-  function requestEmailLoginCode() {
-    var email = String(emailLoginAddress.value || '').trim();
-    emailLoginSend.disabled = true;
-    emailLoginNote.textContent = 'Если этот адрес подтверждён для входа, на него будет отправлен код.';
-    cabinetRequest('email/login/request', { email: email }).then(function (result) {
+  function clearEmailLoginCooldown() {
+    emailLoginCooldownGeneration += 1;
+    if (emailLoginCooldownTimer) clearTimeout(emailLoginCooldownTimer);
+    emailLoginCooldownTimer = 0;
+    emailLoginResend.disabled = true;
+    emailLoginResend.textContent = 'Отправить повторно';
+  }
+
+  function startEmailLoginCooldown(seconds) {
+    clearEmailLoginCooldown();
+    var generation = emailLoginCooldownGeneration;
+    var remaining = Math.max(0, Math.min(3600, Math.ceil(Number(seconds) || 0)));
+    emailLoginResend.hidden = false;
+    emailLoginSend.hidden = true;
+    function tick() {
+      if (generation !== emailLoginCooldownGeneration) return;
+      emailLoginResend.disabled = remaining > 0;
+      emailLoginResend.textContent = remaining > 0 ? 'Отправить повторно (' + remaining + ' с)' : 'Отправить повторно';
+      if (remaining > 0) {
+        remaining -= 1;
+        emailLoginCooldownTimer = setTimeout(tick, 1000);
+      } else emailLoginCooldownTimer = 0;
+    }
+    tick();
+  }
+
+  function requestEmailLoginCode(isResend) {
+    var email = pendingLoginEmail || String(emailLoginAddress.value || '').trim();
+    if (isResend) emailLoginResend.disabled = true;
+    else emailLoginSend.disabled = true;
+    emailLoginNote.textContent = 'Если адрес подтверждён, код отправлен. Введите последний принятый код из письма.';
+    cabinetRequest('email/login/request', { email: email, challengeId: pendingLoginChallenge }).then(function (result) {
       if (!result.ok || !result.payload || typeof result.payload.challengeId !== 'string') {
-        emailLoginNote.textContent = emailRequestFailure(result, 'login');
+        if (pendingLoginChallenge) {
+          emailLoginCodeGroup.hidden = false;
+          emailLoginNote.textContent = 'Не удалось отправить новый код. Предыдущий код можно ввести, пока он действует.';
+          startEmailLoginCooldown(result.payload && result.payload.retryAfterSeconds || 60);
+        } else emailLoginNote.textContent = emailRequestFailure(result, 'login');
         return;
       }
       pendingLoginEmail = email;
       pendingLoginChallenge = result.payload.challengeId;
       emailLoginCodeGroup.hidden = false;
-      emailLoginNote.textContent = 'Если адрес подтверждён для входа, проверьте почту и введите код.';
+      emailLoginNote.textContent = 'Если адрес подтверждён, проверьте почту и введите последний принятый код.';
+      startEmailLoginCooldown(result.payload.retryAfterSeconds);
     }).catch(function () {
-      emailLoginNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
-    }).finally(function () { emailLoginSend.disabled = false; });
+      emailLoginNote.textContent = pendingLoginChallenge
+        ? 'Не удалось проверить повторную отправку. Предыдущий код остаётся доступен для ввода.'
+        : 'Не удалось связаться с сервером. Попробуйте позже.';
+      if (pendingLoginChallenge) startEmailLoginCooldown(60);
+    }).finally(function () {
+      emailLoginSend.disabled = false;
+      if (!emailLoginResend.hidden && emailLoginCooldownTimer === 0) emailLoginResend.disabled = false;
+    });
   }
 
   function verifyEmailLoginCode() {
@@ -607,6 +651,10 @@
       pendingLoginChallenge = '';
       emailLoginAddress.value = '';
       emailLoginCode.value = '';
+      clearEmailLoginCooldown();
+      emailLoginCodeGroup.hidden = true;
+      emailLoginResend.hidden = true;
+      emailLoginSend.hidden = false;
       emailLoginPanel.hidden = true;
       loadCabinet();
     }).catch(function () {
@@ -792,7 +840,8 @@
     emailLoginPanel.hidden = !emailLoginPanel.hidden;
     if (!emailLoginPanel.hidden) emailLoginAddress.focus();
   });
-  emailLoginSend.addEventListener('click', requestEmailLoginCode);
+  emailLoginSend.addEventListener('click', function () { requestEmailLoginCode(false); });
+  emailLoginResend.addEventListener('click', function () { requestEmailLoginCode(true); });
   emailLoginVerify.addEventListener('click', verifyEmailLoginCode);
   emailConsent.addEventListener('change', saveEmailConsent);
   cabinetRetry.addEventListener('click', function () { cabinetRetryAction(); });
