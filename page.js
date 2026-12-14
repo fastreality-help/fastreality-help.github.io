@@ -282,7 +282,7 @@
   }
 
   function maskedEmail(value) {
-    return Array.from(String(value || ''), function (character) { return character === '@' ? '@' : '*'; }).join('');
+    return Array.from(String(value || ''), function (character) { return character === '@' || character === '.' ? character : '*'; }).join('');
   }
 
   function setEmailVisibility(email, visible) {
