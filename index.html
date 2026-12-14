@@ -40,10 +40,12 @@
               <button id="account-email-toggle" class="icon-button email-visibility" type="button" aria-label="Показать email" title="Показать email" hidden>
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle><path class="eye-slash" d="m3 3 18 18"></path></svg>
               </button>
+              <button id="account-email-change" class="text-action" type="button" hidden>Изменить email</button>
             </div>
           </div>
           <div id="email-bind-panel" class="email-panel" hidden>
             <button id="email-bind-start" class="text-action" type="button">Привязать email</button>
+            <a id="email-change-telegram-link" class="text-action" href="#" target="_blank" rel="noopener noreferrer" hidden>Открыть подтверждение в Telegram</a>
             <div id="email-bind-form" hidden>
               <label class="field-label" for="email-bind-address">Email</label>
               <input id="email-bind-address" class="email-input" type="email" autocomplete="email" maxlength="254">
@@ -52,7 +54,9 @@
                 <label class="field-label" for="email-bind-code">Код подтверждения</label>
                 <input id="email-bind-code" class="email-input" inputmode="numeric" autocomplete="one-time-code" maxlength="8">
                 <button id="email-bind-verify" class="button secondary" type="button">Подтвердить email</button>
+                <button id="email-bind-resend" class="text-action" type="button" hidden>Отправить код повторно</button>
               </div>
+              <button id="email-bind-cancel" class="text-action" type="button">Отмена</button>
             </div>
             <p id="email-bind-note" class="privacy-note" aria-live="polite"></p>
           </div>

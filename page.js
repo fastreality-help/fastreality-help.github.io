@@ -226,14 +226,18 @@
   var accountEmailGroup = document.getElementById('account-email-group');
   var accountEmailValue = document.getElementById('account-email-value');
   var accountEmailToggle = document.getElementById('account-email-toggle');
+  var accountEmailChange = document.getElementById('account-email-change');
   var emailBindPanel = document.getElementById('email-bind-panel');
   var emailBindStart = document.getElementById('email-bind-start');
+  var emailChangeTelegramLink = document.getElementById('email-change-telegram-link');
   var emailBindForm = document.getElementById('email-bind-form');
   var emailBindAddress = document.getElementById('email-bind-address');
   var emailBindSend = document.getElementById('email-bind-send');
   var emailBindCodeGroup = document.getElementById('email-bind-code-group');
   var emailBindCode = document.getElementById('email-bind-code');
   var emailBindVerify = document.getElementById('email-bind-verify');
+  var emailBindResend = document.getElementById('email-bind-resend');
+  var emailBindCancel = document.getElementById('email-bind-cancel');
   var emailBindNote = document.getElementById('email-bind-note');
   var emailConsentRow = document.getElementById('email-consent-row');
   var emailConsent = document.getElementById('email-consent');
@@ -260,6 +264,7 @@
   var emailConsentSaved = false;
   var pendingBindEmail = '';
   var pendingBindChallenge = '';
+  var pendingEmailChange = false;
   var pendingLoginEmail = '';
   var pendingLoginChallenge = '';
   var check = { platform: platformSelect.value, hasSubscription: false, legacyKeyCount: Object.keys(parsed.links).length };
@@ -353,10 +358,25 @@
     emailConsentSaved = profile.emailNewsletterConsent === true;
     accountEmailGroup.hidden = !confirmedEmail;
     accountEmailToggle.hidden = !confirmedEmail;
+    accountEmailChange.hidden = !confirmedEmail;
     emailBindPanel.hidden = !!confirmedEmail;
     emailBindForm.hidden = true;
     emailBindCodeGroup.hidden = true;
+    emailBindResend.hidden = true;
     emailBindNote.textContent = '';
+    emailChangeTelegramLink.hidden = true;
+    emailBindStart.hidden = false;
+    emailBindStart.textContent = 'Привязать email';
+    emailBindSend.textContent = 'Отправить код';
+    pendingEmailChange = false;
+    if (confirmedEmail && profile.emailChangeConfirmed === true) {
+      pendingEmailChange = true;
+      emailBindPanel.hidden = false;
+      emailBindForm.hidden = false;
+      emailBindStart.hidden = true;
+      emailBindSend.textContent = 'Отправить код на новый email';
+      emailBindNote.textContent = 'Подтверждение через Telegram выполнено. Введите новый адрес.';
+    }
     emailConsentRow.hidden = !confirmedEmail;
     emailConsent.checked = profile.emailNewsletterConsent === true;
     emailConsentNote.textContent = '';
@@ -427,7 +447,9 @@
     accountEmailValue.textContent = '';
     accountEmailGroup.hidden = true;
     accountEmailToggle.hidden = true;
+    accountEmailChange.hidden = true;
     emailBindPanel.hidden = true;
+    emailChangeTelegramLink.hidden = true;
     emailConsentRow.hidden = true;
     emailConsentNote.textContent = '';
     accountActions.hidden = true;
@@ -454,7 +476,9 @@
     accountEmailValue.textContent = '';
     accountEmailGroup.hidden = true;
     accountEmailToggle.hidden = true;
+    accountEmailChange.hidden = true;
     emailBindPanel.hidden = true;
+    emailChangeTelegramLink.hidden = true;
     emailConsentRow.hidden = true;
     emailConsentNote.textContent = '';
     accountActions.hidden = false;
@@ -481,6 +505,8 @@
   function emailRequestFailure(result, purpose) {
     if (result.status === 429) return 'Слишком частые запросы. Попробуйте позже.';
     if (result.status === 409 && purpose === 'bind') return 'Этот адрес уже связан с другим аккаунтом.';
+    if (result.status === 409 && purpose === 'change') return 'Адрес занят другим аккаунтом или совпадает с текущим.';
+    if (result.status === 403 && purpose === 'change') return 'Подтвердите смену email через Telegram и повторите попытку.';
     if (result.status === 503) return 'Отправка кодов сейчас недоступна. Попробуйте позже.';
     return 'Не удалось отправить код. Попробуйте позже.';
   }
@@ -489,14 +515,16 @@
     var email = String(emailBindAddress.value || '').trim();
     emailBindSend.disabled = true;
     emailBindNote.textContent = 'Отправляем код…';
-    cabinetRequest('email/bind/request', { email: email }).then(function (result) {
+    var purpose = pendingEmailChange ? 'change' : 'bind';
+    cabinetRequest('email/' + purpose + '/request', { email: email }).then(function (result) {
       if (!result.ok || !result.payload || typeof result.payload.challengeId !== 'string') {
-        emailBindNote.textContent = emailRequestFailure(result, 'bind');
+        emailBindNote.textContent = emailRequestFailure(result, purpose);
         return;
       }
       pendingBindEmail = email;
       pendingBindChallenge = result.payload.challengeId;
       emailBindCodeGroup.hidden = false;
+      emailBindResend.hidden = false;
       emailBindNote.textContent = 'Введите код из письма. Он действует 10 минут.';
     }).catch(function () {
       emailBindNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
@@ -506,12 +534,13 @@
   function verifyBindCode() {
     emailBindVerify.disabled = true;
     emailBindNote.textContent = 'Проверяем код…';
-    cabinetRequest('email/bind/verify', {
+    var purpose = pendingEmailChange ? 'change' : 'bind';
+    cabinetRequest('email/' + purpose + '/verify', {
       email: pendingBindEmail, challengeId: pendingBindChallenge,
       code: String(emailBindCode.value || '').trim()
     }).then(function (result) {
       if (!result.ok) {
-        emailBindNote.textContent = result.status === 409 ? 'Этот адрес уже связан с другим аккаунтом.' :
+        emailBindNote.textContent = result.status === 409 ? 'Адрес занят другим аккаунтом или подтверждённая привязка изменилась.' :
           result.status === 401 ? 'Код неверный или устарел. Запросите новый.' : 'Не удалось подтвердить email. Попробуйте позже.';
         return;
       }
@@ -519,10 +548,29 @@
       pendingBindChallenge = '';
       emailBindAddress.value = '';
       emailBindCode.value = '';
+      pendingEmailChange = false;
       loadCabinet();
     }).catch(function () {
       emailBindNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
     }).finally(function () { emailBindVerify.disabled = false; });
+  }
+
+  function resendBindCode() {
+    if (!pendingBindEmail) return;
+    var purpose = pendingEmailChange ? 'change' : 'bind';
+    emailBindResend.disabled = true;
+    emailBindNote.textContent = 'Отправляем новый код…';
+    cabinetRequest('email/' + purpose + '/request', { email: pendingBindEmail }).then(function (result) {
+      if (!result.ok || !result.payload || typeof result.payload.challengeId !== 'string') {
+        emailBindNote.textContent = emailRequestFailure(result, purpose);
+        return;
+      }
+      pendingBindChallenge = result.payload.challengeId;
+      emailBindCode.value = '';
+      emailBindNote.textContent = 'Новый код отправлен. Предыдущий код больше не действует.';
+    }).catch(function () {
+      emailBindNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+    }).finally(function () { emailBindResend.disabled = false; });
   }
 
   function requestEmailLoginCode() {
@@ -583,33 +631,46 @@
     }).finally(function () { emailConsent.disabled = false; });
   }
 
-  function startCabinetLogin() {
+  function startCabinetLogin(intent) {
     cabinetLogin.disabled = true;
-    cabinetAuthNote.textContent = 'Открываем FastReality в Telegram…';
+    var changingEmail = intent === 'email_change';
+    if (changingEmail) emailBindNote.textContent = 'Открываем подтверждение в Telegram…';
+    else cabinetAuthNote.textContent = 'Открываем FastReality в Telegram…';
     cabinetTelegramLink.hidden = true;
+    emailChangeTelegramLink.hidden = true;
     var telegramWindow = window.open('about:blank', '_blank');
     if (telegramWindow) telegramWindow.opener = null;
-    var endpoint = cabinetIdForLogin ? 'challenge' : 'entry';
-    var body = cabinetIdForLogin ? { cabinetId: cabinetIdForLogin } : {};
+    var endpoint = cabinetIdForLogin || changingEmail ? 'challenge' : 'entry';
+    var body = changingEmail ? { intent: 'email_change' } :
+      cabinetIdForLogin ? { cabinetId: cabinetIdForLogin } : {};
     cabinetRequest(endpoint, body).then(function (result) {
-      var prefix = cabinetIdForLogin ? 'cab_' : 'web_';
+      var prefix = endpoint === 'challenge' ? 'cab_' : 'web_';
       var expected = new RegExp('^https://t\\.me/[A-Za-z0-9_]{5,32}\\?start=' + prefix + '[0-9a-f]{32}$');
       if (!result.ok || !result.payload || typeof result.payload.telegramUrl !== 'string' || !expected.test(result.payload.telegramUrl)) {
         if (telegramWindow) telegramWindow.close();
-        cabinetAuthNote.textContent = 'Не удалось начать вход. Попробуйте позже.';
+        if (changingEmail) emailBindNote.textContent = 'Не удалось начать подтверждение. Попробуйте позже.';
+        else cabinetAuthNote.textContent = 'Не удалось начать вход. Попробуйте позже.';
         return;
       }
       if (telegramWindow) {
         telegramWindow.location.replace(result.payload.telegramUrl);
-        cabinetAuthNote.textContent = 'Подтвердите вход в чате FastReality и вернитесь на сайт по кнопке из бота.';
+        if (changingEmail) emailBindNote.textContent = 'Подтвердите действие в чате FastReality и вернитесь по кнопке из бота.';
+        else cabinetAuthNote.textContent = 'Подтвердите вход в чате FastReality и вернитесь на сайт по кнопке из бота.';
       } else {
-        cabinetTelegramLink.href = result.payload.telegramUrl;
-        cabinetTelegramLink.hidden = false;
-        cabinetAuthNote.textContent = 'Браузер заблокировал открытие Telegram. Нажмите ссылку ниже.';
+        if (changingEmail) {
+          emailChangeTelegramLink.href = result.payload.telegramUrl;
+          emailChangeTelegramLink.hidden = false;
+          emailBindNote.textContent = 'Нажмите ссылку ниже, чтобы подтвердить действие в Telegram.';
+        } else {
+          cabinetTelegramLink.href = result.payload.telegramUrl;
+          cabinetTelegramLink.hidden = false;
+          cabinetAuthNote.textContent = 'Браузер заблокировал открытие Telegram. Нажмите ссылку ниже.';
+        }
       }
     }).catch(function () {
       if (telegramWindow) telegramWindow.close();
-      cabinetAuthNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+      if (changingEmail) emailBindNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
+      else cabinetAuthNote.textContent = 'Не удалось связаться с сервером. Попробуйте позже.';
     }).finally(function () { cabinetLogin.disabled = false; });
   }
 
@@ -699,12 +760,34 @@
     setEmailVisibility(accountEmailFull, !emailVisible);
   });
   emailBindStart.addEventListener('click', function () {
+    pendingEmailChange = false;
     emailBindForm.hidden = false;
     emailBindStart.hidden = true;
     emailBindAddress.focus();
   });
+  accountEmailChange.addEventListener('click', function () {
+    emailBindPanel.hidden = false;
+    emailBindForm.hidden = true;
+    emailBindNote.textContent = 'Для защиты аккаунта подтвердите смену email в Telegram.';
+    startCabinetLogin('email_change');
+  });
+  emailBindCancel.addEventListener('click', function () {
+    pendingBindEmail = '';
+    pendingBindChallenge = '';
+    pendingEmailChange = false;
+    emailBindAddress.value = '';
+    emailBindCode.value = '';
+    emailBindForm.hidden = true;
+    emailBindCodeGroup.hidden = true;
+    emailBindResend.hidden = true;
+    emailBindNote.textContent = '';
+    emailBindStart.hidden = false;
+    emailBindPanel.hidden = !!accountEmailFull;
+    accountEmailChange.hidden = !accountEmailFull;
+  });
   emailBindSend.addEventListener('click', requestBindCode);
   emailBindVerify.addEventListener('click', verifyBindCode);
+  emailBindResend.addEventListener('click', resendBindCode);
   cabinetEmailLogin.addEventListener('click', function () {
     emailLoginPanel.hidden = !emailLoginPanel.hidden;
     if (!emailLoginPanel.hidden) emailLoginAddress.focus();
